@@ -644,16 +644,12 @@ body.focus .toast::before { color: #2E6B3A; }
 .net-dot { width: 10px; height: 10px; border-radius: 50%; background: #6B6862; flex: none; }
 @media print { .net-bar { display: none !important; } }
 
-/* ---------- New version banner ---------- */
-.update-bar { background: #1E1E1E; color: #F4F3EE; border-bottom: 2px solid var(--line-ink); padding: 10px 12px 10px 16px; }
-.ub-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
-.ub-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ub-text b { font-size: 15.5px; }
-.ub-text span { font-size: 13.5px; color: #B9B5AC; line-height: 1.3; margin-top: 1px; }
-.ub-go { background: #F4B683; border-color: #F4B683; color: #1E1E1E; min-height: 44px; padding: 0 18px; }
-.ub-x { width: 40px; height: 44px; border: 0; background: none; color: #B9B5AC; display: grid; place-items: center; cursor: pointer; flex: none; }
-.ub-x:hover { color: #F4F3EE; }
-@media print { .update-bar { display: none !important; } }
+/* ---------- New version ready ---------- */
+.update-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 55;
+  display: flex; align-items: center; gap: 8px; background: #1E1E1E; color: #F4F3EE; border-radius: 999px; padding: 6px 8px 6px 20px;
+  font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45); }
+.update-pill button { border: 0; background: none; color: #F4B683; font: inherit; font-weight: 800; padding: 10px 12px; min-height: 44px; cursor: pointer; }
+@media print { .update-pill { display: none !important; } }
 
 /* ---------- Making a PDF ---------- */
 .pdf-busy { position: fixed; inset: 0; z-index: 9999; background: #141414; color: #F4F3EE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 17px; }
@@ -3263,9 +3259,9 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.14.1 (peek-a-boo)";
-// One line on what this version brings, shown in the "New version ready" banner.
-const APP_NOTE = "A new opening animation: the joey pops out to say hello.";
+const APP_VERSION = "0.14.2 (simple update pill)";
+// One line on what this version brings, shown briefly after someone refreshes to it.
+const APP_NOTE = "a simpler New version ready message.";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -7320,7 +7316,7 @@ function pdfActs(name, extra = "") {
    Nothing reloads by itself, so nobody loses a half-filled form.
    ===================================================================== */
 const UPDATE_GAP = 60 * 1000;
-let updateLast = 0, updateFound = null, updateHidden = null;
+let updateLast = 0, updateFound = null;
 async function checkForUpdate(force) {
   if (isFramed() || !/^https?:$/.test(location.protocol)) return;
   const now = Date.now();
@@ -7333,31 +7329,37 @@ async function checkForUpdate(force) {
     // Patterns built from pieces so this script's own text never matches them.
     const v = (text.match(new RegExp("const APP_" + "VERSION = \"([^\"]+)\"")) || [])[1];
     if (!v || v === APP_VERSION) return;
-    updateFound = { version: v, note: (text.match(new RegExp("const APP_" + "NOTE = \"([^\"]*)\"")) || [])[1] || "" };
+    updateFound = { version: v, text };
+    // Let the offline copy catch up too (Kangaroo's own site).
+    if (SITE_BUILD && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
     showUpdateBanner();
   } catch (e) { /* offline: try again later */ }
 }
-/* A strip at the top of the page (part of the page, so it never covers a button). */
-function updateBarHTML() {
-  if (!updateFound || updateHidden === updateFound.version) return "";
-  return `<div class="update-bar" role="status"><div class="ub-in">${kMark(34, false, true)}<div class="ub-text"><b>New version ready</b>${updateFound.note ? `<span>${esc(updateFound.note)}</span>` : ""}</div>
-    <button class="btn ub-go" type="button" data-act="update-now">Refresh</button><button class="ub-x" type="button" data-act="update-later" aria-label="Not now">${icon("x", 18)}</button></div></div>`;
-}
+/* One small line at the bottom: "New version ready · Refresh". Hidden while a form is open,
+   so it never covers a Save button or loses a half-filled entry. */
 function showUpdateBanner() {
-  const html = updateBarHTML();
-  const old = $(".update-bar");
-  if (old) { if (html) old.outerHTML = html; else old.remove(); return; }
-  const main = $("main.layout");
-  if (html && main) main.insertAdjacentHTML("beforebegin", html);
+  const want = !!updateFound && !(S.route && S.route.form);
+  let pill = $(".update-pill");
+  if (!want) { if (pill) pill.remove(); return; }
+  if (pill) return;
+  pill = document.createElement("div");
+  pill.className = "update-pill";
+  pill.setAttribute("role", "status");
+  pill.innerHTML = `<span>New version ready</span><span aria-hidden="true">·</span><button type="button" data-act="update-now">Refresh</button>`;
+  document.body.appendChild(pill);
 }
 const UPDATE_ACTIONS = {
   async "update-now"() {
-    if (S.route && S.route.form && !(await askConfirm("Refresh now? Anything you haven't saved on this page will be lost.", { ok: "Refresh" }))) return;
+    // A resumed app's offline copy can still be the old version, so put the new page in it first.
+    try {
+      if (SITE_BUILD && window.caches && updateFound && updateFound.text) {
+        const key = location.origin + location.pathname;
+        for (const k of await caches.keys()) {
+          if (k.startsWith("kangaroo-")) await (await caches.open(k)).put(key, new Response(updateFound.text, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+        }
+      }
+    } catch (e) { /* the reload still fetches it */ }
     location.reload();
-  },
-  "update-later"() {
-    updateHidden = updateFound && updateFound.version;
-    showUpdateBanner();
   }
 };
 /* After a refresh: a quiet note saying what changed. */
@@ -7678,6 +7680,7 @@ function render() {
   if (hashChanged) window.scrollTo(0, 0);
   fillQrCodes();
   syncBadge();
+  showUpdateBanner();
   // On a narrow screen the year-ahead timeline scrolls sideways: start it near today.
   $$(".yr").forEach((el) => { const t = $(".yr-g .yr-today", el); if (t && el.scrollWidth > el.clientWidth + 40) el.scrollLeft = Math.max(0, t.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientWidth * 0.45); });
 }
@@ -7765,7 +7768,7 @@ function shell(body) {
   return `
   <div class="app role-${role}">
     ${S.store.mode === "demo" ? `<div class="demo-banner">Demo: fictional data, kept in this browser only. <a href="#" data-act="profile">Switch person</a></div>` : ""}
-    ${netBarHTML()}${updateBarHTML()}${lockBar()}
+    ${netBarHTML()}${lockBar()}
     <main id="main" class="layout ${home ? "home" : "detail"} ${wide ? "wide" : "narrow"}">${body}</main>
     <div id="sheet-root">${sheetHTML()}</div>
   </div>`;
