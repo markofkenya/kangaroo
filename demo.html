@@ -539,6 +539,16 @@ body.focus .check input { accent-color: #D3F69C; }
 .kv .k { color: var(--dim); font-size: 14px; font-weight: 600; padding-right: 12px; }
 .kv .v { white-space: pre-wrap; word-break: break-word; }
 .signoff-box { padding: 16px 22px 18px; border-top: 1px solid var(--line); font-size: 15px; }
+/* Just signed off or returned: say so, and offer the next one. */
+.so-done { border: 2px solid var(--line-ink); border-radius: 22px; padding: 14px 18px 16px; margin-bottom: 12px; background: var(--c-quick); color: #1E1E1E; }
+.so-done.back { background: var(--c-log); }
+.so-done p { margin: 0 0 12px; font-size: 16px; }
+.so-done b { font-weight: 800; }
+.so-done .btn-row { gap: 8px; }
+.so-done .btn { border-color: #1E1E1E; white-space: normal; text-align: left; padding: 10px 18px; line-height: 1.25; }
+.so-done .btn-primary { background: #1E1E1E; color: #F4F3EE; }
+.so-done .btn:not(.btn-primary) { background: rgba(255, 255, 255, 0.5); color: #1E1E1E; }
+.so-done .btn svg { vertical-align: -3px; margin-left: 2px; }
 
 /* ---------- Sheet / modal ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(18, 18, 18, 0.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -3307,7 +3317,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.15.0 (inbox)";
+const APP_VERSION = "0.15.1 (stay on the signed entry)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -7910,6 +7920,7 @@ function render() {
   if (!allowed(r.name)) { go(defaultRoute()); return; }
   S.route = r;
   if (S.lastHash !== location.hash) S.ui.centreLogo = undefined;
+  if (S.ui.signedNow && S.ui.signedNow.hash !== location.hash) S.ui.signedNow = null;
   let body;
   const L = myLock();
   if (L && ["log", "projects", "assess", "msf"].includes(r.name) && /\/(new|edit|self)(\/|$)/.test(location.hash)) { body = lockView(L); }
@@ -8500,7 +8511,8 @@ function viewEntryDetail(id) {
   if (!e) return `${whead({ title: "Entry", colour: WC.log, compact: true, back: "back" })}<div class="empty">Entry not found, or you don't have access to it.</div>`;
   const et = entryType(S.cur, e.type);
   const owner = e.fellowId === S.me.id;
-  const canReview = !owner && e.status === "pending" && (S.me.role === "pd" || (S.me.role === "supervisor" && (e.viewers || []).includes(S.me.id)));
+  const done = S.ui.signedNow && S.ui.signedNow.id === e.id ? S.ui.signedNow : null;
+  const canReview = !done && !owner && e.status === "pending" && (S.me.role === "pd" || (S.me.role === "supervisor" && (e.viewers || []).includes(S.me.id)));
   const rows = et.fields.filter((f) => { const v = e.data[f.key]; return v !== undefined && v !== "" && !(Array.isArray(v) && !v.length); })
     .map((f) => `<div class="k">${esc(f.label)}</div><div class="v">${esc(optionName(S.cur, f, e.data[f.key]))}</div>`).join("");
   const so = e.signoff;
@@ -8529,7 +8541,15 @@ function viewEntryDetail(id) {
     kicker: [fmtDate(entryDate(e)), owner ? "" : userName(e.fellowId)].filter(Boolean).join(" · "), big: entryTitle(S.cur, e), bigText: true,
     sub: `${statusPill(e.status, et)}<span style="display:block;margin-top:10px">Logged ${esc(fmtDate((e.createdAt || "").slice(0, 10)))}${owner ? "" : ` by ${esc(userName(e.fellowId))}`}</span>`, acts
   });
+  let doneBox = "";
+  if (done) {
+    const nx = done.next && S.entries.find((x) => x.id === done.next && x.status === "pending");
+    const msg = done.decision === "signed" ? `${L.signed}.` : `${L.returned}. ${firstName(userName(e.fellowId))} will see your comment.`;
+    const left = done.left ? `${done.left} still waiting for you.` : "Nothing else is waiting for you.";
+    doneBox = `<div class="so-done ${done.decision === "signed" ? "ok" : "back"}" role="status"><p><b>${esc(msg)}</b> ${esc(left)}</p><div class="btn-row">${nx ? `<button class="btn btn-primary" ${navAttr(`#/entry/${nx.id}`)}>Next: ${esc(entryTitle(S.cur, nx))} · ${esc(firstName(userName(nx.fellowId)))} ${icon("arrow", 18)}</button>` : ""}<button class="btn" ${navAttr("#/queue")}>${nx ? "All sign-offs" : "Back to sign-offs"}</button></div></div>`;
+  }
   return `${head}
+    ${doneBox}
     <div class="card"><div class="kv">${rows}</div>${soBox}</div>
     ${attachmentsViewHTML(e) ? `<div style="margin-top:12px">${attachmentsViewHTML(e)}</div>` : ""}
     ${tfCardHTML(e) ? `<div style="margin-top:12px">${tfCardHTML(e)}</div>` : ""}
@@ -9164,16 +9184,23 @@ async function onSubmit(ev) {
       if (comment && PHI_RE.test(comment) && !(await askConfirm("The comment may contain a patient identifier. Save anyway?", { ok: "Save anyway" }))) return;
       const signoff = { decision, by: S.me.id, byName: S.me.name, at: nowIso(), comment };
       if (fd.get("level")) signoff.level = fd.get("level");
+      // Before deciding: where this entry sits in the sign-off list, so "Next" is the one after it.
+      const before = queueEntries(S.ui.queueScope).slice().sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
       await S.store.decide(form.dataset.id, signoff);
-      { const L = soLabels(entryType(S.cur, (S.entries.find((x) => x.id === form.dataset.id) || {}).type)); toast(decision === "signed" ? L.signed : L.returned); }
       if (form.dataset.flow === "next") {
+        { const L = soLabels(entryType(S.cur, (S.entries.find((x) => x.id === form.dataset.id) || {}).type)); toast(decision === "signed" ? L.signed : L.returned); }
         S.ui.reviewedIds = [...(S.ui.reviewedIds || []), form.dataset.id];
         S.ui.reviewSkipped = (S.ui.reviewSkipped || []).filter((id) => id !== form.dataset.id);
         S.lastHash = null; render();
         return;
       }
-      const next = queueEntries(S.ui.queueScope).filter((e) => e.id !== form.dataset.id);
-      go(next.length ? `#/entry/${next[0].id}` : "#/queue");
+      // Stay on this entry so it shows as signed off, with the next one offered rather than opened.
+      const i = before.findIndex((e) => e.id === form.dataset.id);
+      const rest = before.filter((e) => e.id !== form.dataset.id);
+      const next = (i >= 0 && before[i + 1]) || rest[0] || null;
+      S.ui.signedNow = { id: form.dataset.id, decision, hash: location.hash, next: next ? next.id : null, left: rest.length };
+      render();
+      window.scrollTo(0, 0);
     } else if (kind === "person") {
       const fd = new FormData(form);
       const id = form.dataset.id;
