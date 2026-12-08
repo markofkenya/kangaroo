@@ -658,9 +658,17 @@ body.focus .toast::before { color: #2E6B3A; }
 /* ---------- Making a PDF ---------- */
 .pdf-busy { position: fixed; inset: 0; z-index: 9999; background: #141414; color: #F4F3EE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 17px; }
 .pdf-busy p { margin: 0; }
-.pdf-busy .k-mark { animation: kbob 1.1s ease-in-out infinite; }
-@keyframes kbob { 50% { transform: translateY(-8px); } }
-@media (prefers-reduced-motion: reduce) { .pdf-busy .k-mark { animation: none; } }
+/* Peek-a-boo: starts with the joey tucked in so it pops out at once, however briefly the screen shows. */
+.k-peek .joey { animation: kpeek 1.8s infinite; }
+.k-peek .pouch { animation: kwiggle 1.8s infinite; transform-origin: 50px 50px; }
+@keyframes kpeek {
+  0% { transform: translateY(19px); animation-timing-function: cubic-bezier(.2, 1.4, .4, 1); }
+  16% { transform: translateY(-6px); }
+  26%, 62% { transform: translateY(0); animation-timing-function: ease-in; }
+  78%, 100% { transform: translateY(19px); }
+}
+@keyframes kwiggle { 0%, 26%, 100% { transform: scale(1); } 8% { transform: scale(1.06, .96); } 16% { transform: scale(.98, 1.02); } }
+@media (prefers-reduced-motion: reduce) { .k-peek .joey, .k-peek .pouch { animation: none; } }
 @media print { .pdf-busy { display: none !important; } }
 
 /* ---------- Opening screen ---------- */
@@ -966,7 +974,7 @@ td.rc-out { background: repeating-linear-gradient(135deg, transparent 0 4px, var
 </style>
 </head>
 <body class="on-splash">
-<div id="app"><div class="splash"><svg width="96" height="96" aria-hidden="true" class="k-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1E1E1E"/><path d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="#F4B683" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="38" r="8" fill="#F4B683"/></svg><div class="splash-word">kangaroo</div></div></div>
+<div id="app"><div class="splash"><svg class="k-mark k-peek" aria-hidden="true" width="96" height="96" viewBox="0 0 100 100"><defs><clipPath id="kpk0"><rect x="0" y="0" width="100" height="47"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#1E1E1E"/><g clip-path="url(#kpk0)"><circle class="joey" cx="50" cy="38" r="8" fill="#F4B683"/></g><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="#F4B683" stroke-width="7" stroke-linecap="round"/></svg><div class="splash-word">kangaroo</div></div></div>
 <script type="module">
 /* Kangaroo: neonatology fellowship portfolio, single-file app. */
 
@@ -3255,9 +3263,9 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.14.0 (offline)";
+const APP_VERSION = "0.14.1 (peek-a-boo)";
 // One line on what this version brings, shown in the "New version ready" banner.
-const APP_NOTE = "Kangaroo now opens and saves with no signal, and syncs when you're back online.";
+const APP_NOTE = "A new opening animation: the joey pops out to say hello.";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -7170,7 +7178,7 @@ function pdfBusy(text) {
     b = document.createElement("div");
     b.className = "pdf-busy";
     b.setAttribute("role", "status");
-    b.innerHTML = `${kMark(56, false, true)}<p></p>`;
+    b.innerHTML = `${kPeek(64, true)}<p></p>`;
     document.body.appendChild(b);
   }
   b.querySelector("p").textContent = text;
@@ -7419,7 +7427,14 @@ function kMark(size, label, inverse) {
 function kPouch(size, colour, cls = "") {
   return `<svg class="k-pouch ${cls}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><path d="M20 30c0 17 13 30 30 30s30-13 30-30" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="24" r="12" fill="${colour}"/></svg>`;
 }
-const splashHTML = () => `<div class="splash">${kMark(96)}<div class="splash-word">${BRAND.word}</div></div>`;
+/* Peek-a-boo: the joey pops up out of the pouch, then ducks back in (opening and busy screens). */
+let peekN = 0;
+function kPeek(size, inverse) {
+  const id = `kpk${++peekN}`;
+  const bg = inverse ? BRAND.colour : "#1E1E1E", fg = inverse ? "#1E1E1E" : BRAND.colour;
+  return `<svg class="k-mark k-peek" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}"><rect x="0" y="0" width="100" height="47"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="${bg}"/><g clip-path="url(#${id})"><circle class="joey" cx="50" cy="38" r="8" fill="${fg}"/></g><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="${fg}" stroke-width="7" stroke-linecap="round"/></svg>`;
+}
+const splashHTML = () => `<div class="splash">${kPeek(96)}<div class="splash-word">${BRAND.word}</div></div>`;
 /* The browser's own colours around the page: dark for sign-in, peach while loading, else the theme. */
 function setChrome(kind) {
   document.body.classList.toggle("on-auth", kind === "auth");
