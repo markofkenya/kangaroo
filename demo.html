@@ -3259,9 +3259,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.14.3 (Outcome1-style update pill)";
-// One line on what this version brings, shown briefly after someone refreshes to it.
-const APP_NOTE = "the New version ready message now matches Outcome1.";
+const APP_VERSION = "0.14.4 (no after-refresh message)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -7362,15 +7360,6 @@ const UPDATE_ACTIONS = {
     location.reload();
   }
 };
-/* After a refresh: a quiet note saying what changed. */
-function noteUpdated() {
-  try {
-    const st = safeStorage();
-    const was = st.getItem("kangaroo-version");
-    st.setItem("kangaroo-version", APP_VERSION);
-    if (was && was !== APP_VERSION) setTimeout(() => toast(`Kangaroo updated${APP_NOTE ? `: ${APP_NOTE}` : ""}`), 900);
-  } catch (e) { /* storage blocked */ }
-}
 /* ---------- working offline ---------- */
 let queuedShown = 0;
 function noteQueued() {
@@ -7399,7 +7388,6 @@ function startUpdateChecks() {
   registerOffline();
   window.addEventListener("online", syncNetBar);
   window.addEventListener("offline", syncNetBar);
-  noteUpdated();
   setTimeout(() => checkForUpdate(true), 8000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   window.addEventListener("focus", () => checkForUpdate());
