@@ -661,17 +661,23 @@ body.focus .update-pill button { background: #1E1E1E; color: #F4F3EE; }
 /* ---------- Making a PDF ---------- */
 .pdf-busy { position: fixed; inset: 0; z-index: 9999; background: #141414; color: #F4F3EE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 17px; }
 .pdf-busy p { margin: 0; }
-/* Peek-a-boo: starts with the joey tucked in so it pops out at once, however briefly the screen shows. */
-.k-peek .joey { animation: kpeek 1.8s infinite; }
-.k-peek .pouch { animation: kwiggle 1.8s infinite; transform-origin: 50px 50px; }
-@keyframes kpeek {
-  0% { transform: translateY(19px); animation-timing-function: cubic-bezier(.2, 1.4, .4, 1); }
-  16% { transform: translateY(-6px); }
-  26%, 62% { transform: translateY(0); animation-timing-function: ease-in; }
-  78%, 100% { transform: translateY(19px); }
+/* Draw-in: the pouch draws itself, the joey drops in, then both fade and it starts again. */
+.k-draw .pouch { stroke-dasharray: 100; animation: kdraw 2.4s infinite; }
+.k-draw .joey { animation: kdrop 2.4s infinite; }
+@keyframes kdraw {
+  0% { stroke-dashoffset: 100; opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .3, 1); }
+  32% { stroke-dashoffset: 0; }
+  84% { stroke-dashoffset: 0; opacity: 1; }
+  96%, 100% { stroke-dashoffset: 0; opacity: 0; }
 }
-@keyframes kwiggle { 0%, 26%, 100% { transform: scale(1); } 8% { transform: scale(1.06, .96); } 16% { transform: scale(.98, 1.02); } }
-@media (prefers-reduced-motion: reduce) { .k-peek .joey, .k-peek .pouch { animation: none; } }
+@keyframes kdrop {
+  0%, 30% { transform: translateY(-30px); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  44% { transform: translateY(3px); opacity: 1; animation-timing-function: ease-out; }
+  51% { transform: translateY(-3px); }
+  58%, 84% { transform: translateY(0); opacity: 1; }
+  96%, 100% { transform: translateY(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .k-draw .pouch, .k-draw .joey { animation: none; } }
 @media print { .pdf-busy { display: none !important; } }
 
 /* ---------- Opening screen ---------- */
@@ -974,10 +980,52 @@ td.rc-out { background: repeating-linear-gradient(135deg, transparent 0 4px, var
 @page { margin: 14mm; }
 @media (prefers-reduced-motion: reduce) { .w-card, .fcard, .w-act i { transition: none; } }
 
+/* ---------- Inbox ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ib-newdot { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--text); border: 3px solid var(--bg); }
+.inbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.inbox-head h2 { margin: 0; }
+.inbox-head .w-circ { width: 46px; height: 46px; }
+.ib-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 4px 10px; }
+.inbox-head + .ib-h { margin-top: 0; }
+.ib-h h3 { margin: 0; font-size: 21px; letter-spacing: -0.03em; display: flex; align-items: center; gap: 8px; }
+.ib-count { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--c-alarm-hi); color: #1E1E1E; font: 800 13px var(--font); letter-spacing: 0; }
+.ib-link { all: unset; cursor: pointer; font: 600 14px var(--font); color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.ib-link:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.ib-group { font: 700 14px var(--font); color: var(--dim); margin: 14px 4px 6px; }
+.ib-list { background: var(--bg2); border-radius: 22px; padding: 0 16px; }
+.ib-row { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 13px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.ib-row:last-child { border-bottom: 0; }
+button.ib-row { cursor: pointer; }
+button.ib-row:hover .ib-t { text-decoration: underline; text-underline-offset: 3px; }
+button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+.ib-chip { width: 42px; height: 42px; border-radius: 50%; background: var(--c); color: #1E1E1E; display: grid; place-items: center; flex: none; }
+.ib-chip.ink { background: var(--ink); color: var(--ink-fg); }
+.ib-m { flex: 1; min-width: 0; display: block; }
+.ib-t { display: block; font: 700 16px/1.25 var(--font); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ib-s { display: block; font: 400 14px/1.4 var(--font); color: var(--dim); margin-top: 3px; overflow-wrap: anywhere; }
+.ib-row.read .ib-t { font-weight: 500; color: var(--text2); }
+.ib-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; padding-top: 2px; }
+.ib-r:has(.ib-go) { align-self: center; padding-top: 0; }
+.ib-when { font: 500 13px var(--font); color: var(--dim); white-space: nowrap; }
+.ib-dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
+.ib-go { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--text); color: var(--bg); font: 700 14px var(--font); white-space: nowrap; }
+.ib-none { display: flex; align-items: center; gap: 8px; margin: 0 4px; color: var(--dim); font-weight: 500; }
+.ib-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 16px 10px 28px; }
+.ib-empty b { font-size: 22px; letter-spacing: -0.03em; margin-top: 6px; }
+.ib-empty span { color: var(--dim); max-width: 320px; }
+.sheet:has(> .inbox) { padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }
+/* On a computer: a panel under the button rather than a sheet. */
+@media (min-width: 900px) {
+  .overlay:has(.inbox) { background: transparent; }
+  .sheet:has(> .inbox) { position: fixed; top: var(--ib-top, 92px); right: var(--ib-right, 28px); width: 440px; max-width: calc(100vw - 40px); max-height: calc(100vh - var(--ib-top, 92px) - 20px); border-radius: 28px; border-bottom: 2px solid var(--line-ink); padding: 20px 18px 14px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45); }
+}
+@media print { .overlay:has(.inbox) { display: none !important; } }
+
 </style>
 </head>
 <body class="on-splash">
-<div id="app"><div class="splash"><svg class="k-mark k-peek" aria-hidden="true" width="96" height="96" viewBox="0 0 100 100"><defs><clipPath id="kpk0"><rect x="0" y="0" width="100" height="47"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#1E1E1E"/><g clip-path="url(#kpk0)"><circle class="joey" cx="50" cy="38" r="8" fill="#F4B683"/></g><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="#F4B683" stroke-width="7" stroke-linecap="round"/></svg><div class="splash-word">kangaroo</div></div></div>
+<div id="app"><div class="splash"><svg class="k-mark k-draw" aria-hidden="true" width="96" height="96" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1E1E1E"/><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="#F4B683" stroke-width="7" stroke-linecap="round" pathLength="100"/><circle class="joey" cx="50" cy="38" r="8" fill="#F4B683"/></svg><div class="splash-word">kangaroo</div></div></div>
 <script type="module">
 /* Kangaroo: neonatology fellowship portfolio, single-file app. */
 
@@ -3266,7 +3314,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.14.4 (no after-refresh message)";
+const APP_VERSION = "0.15.0 (inbox)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3311,7 +3359,7 @@ function visibleEntries(me, entries) {
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v12";
+    this.key = "neo-portfolio-demo-v13";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -3815,7 +3863,8 @@ function buildDemoData() {
       viewers: uniq([...(fellow.supervisorIds || []), ...(signerId ? [signerId] : [])]),
       createdAt: when, updatedAt: status === "pending" ? new Date(Math.max(new Date(when).getTime(), today.getTime() - ((entries.length * 7919) % 26) * 864e5)).toISOString() : when
     };
-    if (decision) e.signoff = decision;
+    // Signed or returned a few days after it happened, not all at the moment the demo was made.
+    if (decision) e.signoff = { ...decision, at: new Date(Math.min(Date.now(), new Date(when).getTime() + (1 + (entries.length * 37) % 6) * 864e5 + ((entries.length * 7919) % 600) * 6e4)).toISOString() };
     entries.push(e);
   };
   const dayWithin = (startIso, fromM, toM) => {
@@ -3954,9 +4003,11 @@ function buildDemoData() {
         form.domains.forEach(([d]) => { ratings[d] = rnd() < 0.08 ? "na" : scaleFor(eff); });
         const last = i === n - 1;
         const status = last && rnd() < 0.3 ? "completed" : "closed";
-        const formData = { by: signer, byName: supName(signer), at: nowIso(), ratings, overall: pick(eff > 1 ? ["indirect", "independent"] : ["direct", "indirect"]), strengths: pick(strengthsPool), development: pick(devPool), actions: pick(actionPool) };
-        const a = { id: uidGen() + "a" + assessments.length, formId: form.id, fellowId: f.id, assessorId: signer, viewers: [...f.supervisorIds], status, request: req, form: formData, createdBy: f.id, createdAt: nowIso(), updatedAt: nowIso() };
-        if (status === "closed") a.reflection = { text: "Useful feedback. I will work on the development point at my next opportunity.", at: nowIso() };
+        const t0 = req.date ? new Date(`${req.date}T09:00:00.000Z`).getTime() : Date.now();
+        const stamp = (days) => new Date(Math.min(Date.now(), t0 + days * 864e5)).toISOString();
+        const formData = { by: signer, byName: supName(signer), at: stamp(2), ratings, overall: pick(eff > 1 ? ["indirect", "independent"] : ["direct", "indirect"]), strengths: pick(strengthsPool), development: pick(devPool), actions: pick(actionPool) };
+        const a = { id: uidGen() + "a" + assessments.length, formId: form.id, fellowId: f.id, assessorId: signer, viewers: [...f.supervisorIds], status, request: req, form: formData, createdBy: f.id, createdAt: stamp(0), updatedAt: stamp(status === "closed" ? 5 : 2) };
+        if (status === "closed") a.reflection = { text: "Useful feedback. I will work on the development point at my next opportunity.", at: stamp(5) };
         assessments.push(a);
       }
     });
@@ -6548,7 +6599,7 @@ function viewSupHome() {
   const month = S.cur.rota && rows.length ? wSection("This month", "", `<div class="w-list"><button class="w-row" ${navAttr("#/rota")}><span class="w-tile" style="--c:${WC.rota}">${esc(MONTH_SHORT[new Date().getMonth()])}</span><span class="w-row-m"><span class="w-row-t">${away.length ? esc(away.map((r) => `${firstName(r.f.name.replace(/^Dr /, ""))} on ${rotaBlock(S.cur, r.ev.nowBlock.block).name}`).join(" · ")) : `Everyone in ${esc(rotaBlock(S.cur, def).name)}`}</span>${away.length && home.length ? `<span class="w-row-s">${esc(home.map((r) => firstName(r.f.name.replace(/^Dr /, ""))).join(", "))} in ${esc(rotaBlock(S.cur, def).name)}</span>` : ""}</span></button></div>`) : "";
   const lr = lockRow(mine);
   const side = `${lr ? wSection("Review week", "", `<div class="w-list">${lr}</div>`) : ""}${other.length ? wSection("Also for you", `${other.length}`, `<div class="w-list">${other.join("")}</div>`) : ""}${formRows.length ? wSection("Formatives due", `${formRows.length}`, `<div class="w-list">${formRows.join("")}</div>`) : ""}${month}`;
-  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes">${lockSoonNotice("supervisor")}</div><div class="w-stack">${top}${cards || `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`}</div><div class="w-side">${side}</div></div>`;
+  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes"></div><div class="w-stack">${top}${cards || `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`}</div><div class="w-side">${side}</div></div>`;
 }
 
 /* ---------- programme director home ---------- */
@@ -6682,7 +6733,7 @@ function viewPdHome() {
   const sorted = flags.filter((x) => x.sev === "critical" && !/formative/i.test(x.text));
   const attention = sorted.length ? wSection("Needs attention", `${serious} serious`, `<div class="w-list">${sorted.slice(0, 5).map((x) => `<button class="w-row" ${navAttr(x.to)}><span class="w-tile" style="--c:#EF5A4C" aria-hidden="true">✕</span><span class="w-row-m"><span class="w-row-t">${esc(x.text)}</span><span class="w-row-s">${esc(x.f.name)}</span></span></button>`).join("")}${sorted.length > 5 || flags.length > sorted.length ? `<button class="w-more" ${navAttr("#/cohort")}>All flags on the cohort page</button>` : ""}</div>`) : "";
   const side = `${wSection("The year ahead", ayLabel(ayStartFor(new Date())), yearAhead(rows))}${up.length ? wSection("Coming up", "", `<div class="w-list">${up.join("")}</div>`) : ""}${wSection("Stuck sign-offs", "waiting over 2 weeks, by supervisor", stuckHTML)}${attention}`;
-  return `${homeTop(null, true)}<div class="w-homegrid wide-side"><div class="w-notes">${staleCurNotice()}${lockSoonNotice("pd")}</div><div class="w-stack">${cards.map(wcard).join("")}</div><div class="w-side">${side}</div></div>`;
+  return `${homeTop(null, true)}<div class="w-homegrid wide-side"><div class="w-notes"></div><div class="w-stack">${cards.map(wcard).join("")}</div><div class="w-side">${side}</div></div>`;
 }
 
 const STAFF_ACTIONS = {
@@ -6798,16 +6849,6 @@ function fellowLockCard() {
     <p class="w-lockp">${esc(lockText(L))}</p>
     <button class="w-go" data-act="nav" data-to="#/reviews">Your reviews</button></div>`;
 }
-function lockSoonNotice(role) {
-  if (myLock()) return "";
-  const N = nextLockWeek();
-  if (!N) return "";
-  const days = Math.round((parseISO(N.start) - parseISO(todayISO())) / DAY_MS);
-  if (days > 30) return "";
-  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `on ${fmtDate(N.start)}`;
-  const tail = role === "fellow" ? "Get your entries signed off before then." : role === "supervisor" ? "Please sign off what's waiting before then." : `Outcomes are due by ${fmtDate(N.last)}.`;
-  return `<div class="notice warn lock-notice"><b>Portfolios lock ${esc(when)}</b> for a week after the exam, for end-of-year reviews. ${esc(tail)}</div>`;
-}
 /* Supervisor and PD: who is still locked this week, and how many outcomes are in. */
 function lockProgress(list) {
   const L = lockWeekOn();
@@ -6881,11 +6922,10 @@ function installManifest() {
     document.head.appendChild(link);
   } catch (e) { /* the app still works without it */ }
 }
-/* The number on the home-screen icon, where the device supports it: what's waiting for you. */
+/* The number on the home-screen icon, where the device supports it: the same as the inbox's "Needs you". */
 function badgeCount() {
   if (!S.me) return 0;
-  if (S.me.role === "fellow") return S.entries.filter((e) => e.fellowId === S.me.id && e.status === "returned").length + navBadge("reviews") + navBadge("assess");
-  return navBadge("queue");
+  return inboxNeedCount();
 }
 let lastBadge = -1;
 function syncBadge() {
@@ -7179,7 +7219,7 @@ function pdfBusy(text) {
     b = document.createElement("div");
     b.className = "pdf-busy";
     b.setAttribute("role", "status");
-    b.innerHTML = `${kPeek(64, true)}<p></p>`;
+    b.innerHTML = `${kDraw(64, true)}<p></p>`;
     document.body.appendChild(b);
   }
   b.querySelector("p").textContent = text;
@@ -7402,6 +7442,219 @@ function startUpdateChecks() {
   setInterval(() => { if (document.visibilityState === "visible") checkForUpdate(true); }, 30 * 60 * 1000);
 }
 
+/* ---------- Inbox ----------
+   One place, top right of each home page, for what needs you and what's new:
+   returned entries, reflections, sign-offs waiting, rotation changes,
+   sign-offs done, outcomes and the review week. It is all worked out from
+   data the app already has, so it needs nothing stored of its own and works
+   offline. When you last opened it is kept on this device, to mark what's new. */
+const INBOX_DAYS = 30;
+const AREA_LOG = "#EE9F98";
+const inboxKey = () => `neo-inbox-seen:${S.me ? S.me.id : ""}`;
+function inboxSeen() { try { return safeStorage().getItem(inboxKey()) || ""; } catch (e) { return ""; } }
+function setInboxSeen(iso) { try { safeStorage().setItem(inboxKey(), iso); } catch (e) { /* ignore */ } }
+const ibRecent = (iso) => !!iso && daysSince(iso) <= INBOX_DAYS && daysSince(iso) > -1;
+const ibNoDr = (n) => String(n || "").replace(/^Dr /, "");
+const ibLatest = (list) => list.reduce((m, x) => (x > m ? x : m), "");
+const ibPlural = (n, one, many) => `${n} ${n === 1 ? one : many || `${one}s`}`;
+function ibGroupBy(list, keyOf) {
+  const m = new Map();
+  list.forEach((x) => { const k = keyOf(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  return [...m.values()];
+}
+function ibShortList(names) {
+  const u = [...new Set(names)];
+  return u.length <= 2 ? u.join(" and ") : `${u.slice(0, 2).join(", ")} and ${u.length - 2} more`;
+}
+/* The local day an ISO time falls on, as days before today (0 = today). */
+function ibDaysAgo(iso) { return Math.round((parseISO(todayISO()) - parseISO(toISO(new Date(iso)))) / DAY_MS); }
+function ibWhen(iso) {
+  const d = new Date(iso), ago = ibDaysAgo(iso);
+  if (ago <= 0) return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (ago === 1) return "Yesterday";
+  if (ago < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
+  return fmtShort(d);
+}
+const ibOutcomeName = (r) => { const o = ((S.cur.reviews || {}).outcomes || []).find((x) => x.id === r.outcome.outcomeId); return o ? o.name : r.outcome.outcomeId; };
+
+/* The review week, from a month before it starts. Shared with the lock heads-up. */
+function lockSoonInfo(role) {
+  if (myLock()) return null;
+  const N = nextLockWeek();
+  if (!N) return null;
+  const days = Math.round((parseISO(N.start) - parseISO(todayISO())) / DAY_MS);
+  if (days > 30 || days < 0) return null;
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `on ${fmtDate(N.start)}`;
+  const tail = role === "fellow" ? "Get your entries signed off before then." : role === "supervisor" ? "Please sign off what's waiting before then." : `Outcomes are due by ${fmtDate(N.last)}.`;
+  return { N, days, when, tail };
+}
+
+/* What needs you. Each item counts towards the number on the button. */
+function inboxNeeds() {
+  const me = S.me;
+  if (!me) return [];
+  const out = [];
+  if (me.role === "fellow") {
+    S.entries.filter((e) => e.fellowId === me.id && e.status === "returned")
+      .sort((a, b) => String((b.signoff || {}).at || "").localeCompare(String((a.signoff || {}).at || "")))
+      .forEach((e) => {
+        const so = e.signoff || {}, L = soLabels(entryType(S.cur, e.type));
+        const who = so.byName || (so.by ? userName(so.by) : "Your supervisor");
+        out.push({ colour: AREA_LOG, icon: "return", title: `${L.returned}: ${entryTitle(S.cur, e)}`, sub: so.comment ? `${who}: “${so.comment}”` : `Returned by ${who}`, go: "Edit", to: `#/entry/${e.id}/edit`, n: 1 });
+      });
+    S.assessments.filter((a) => a.fellowId === me.id && a.status === "declined").forEach((a) => {
+      out.push({ colour: AREA.assessments.colour, icon: "return", title: `Request declined: ${formById(S.cur, a.formId).name}`, sub: `${userName(a.assessorId)}: “${a.declineReason || "No reason given"}”`, go: "Open", to: `#/assessment/${a.id}`, n: 1 });
+    });
+    const done = S.assessments.filter((a) => a.fellowId === me.id && a.status === "completed");
+    if (done.length === 1) {
+      const a = done[0];
+      out.push({ colour: AREA.assessments.colour, icon: "edit", title: `Reflect on your ${formById(S.cur, a.formId).name}`, sub: `Completed by ${userName(a.assessorId)}`, go: "Reflect", to: `#/assessment/${a.id}`, n: 1 });
+    } else if (done.length) {
+      out.push({ colour: AREA.assessments.colour, icon: "edit", title: `${done.length} assessments to reflect on`, sub: ibShortList(done.map((a) => formById(S.cur, a.formId).name)), go: "Reflect", to: "#/assess", n: done.length });
+    }
+    reviewsNeedingFellow().forEach((r) => out.push(r.status === "final"
+      ? { colour: "ink", icon: "star", title: "Read your outcome", sub: r.title, go: "Open", to: `#/review/${r.id}`, n: 1 }
+      : { colour: AREA.assessments.colour, icon: "edit", title: "Add your self-review", sub: r.title, go: "Start", to: `#/review/${r.id}`, n: 1 }));
+    return out;
+  }
+  if (curIsStale()) out.push({ colour: WC.alarm, icon: "refresh", title: "Programme setup needs updating", sub: "A newer version is ready.", go: "Update", act: "restore-cur", n: 1 });
+  const q = queueEntries("mine"), todo = assessToDo(), ready = msfReady("mine"), revs = reviewsForMe();
+  const n = q.length + todo.length + ready.length + revs.length;
+  if (n) {
+    const oldest = q.length ? Math.max(...q.map(waitDays)) : 0;
+    const parts = [q.length ? `${q.length} logbook` : "", todo.length ? ibPlural(todo.length, "assessment") : "", ready.length ? `${ready.length} MSF` : "", revs.length ? ibPlural(revs.length, "review") : ""].filter(Boolean);
+    if (oldest > DAYS_WAITING_FLAG) parts.push(`oldest ${oldest} days`);
+    out.push({ colour: "ink", icon: "inbox", title: `${n} waiting for you`, sub: parts.join(" · "), go: "Review", to: "#/queue", n });
+  }
+  return out;
+}
+function inboxNeedCount() { return inboxNeeds().reduce((s, x) => s + (x.n || 1), 0); }
+
+/* What's new, newest first. Nothing here adds to the number. */
+function inboxUpdates() {
+  const me = S.me;
+  if (!me) return [];
+  const out = [];
+  const L = lockSoonInfo(me.role);
+  if (L) {
+    out.push({ pin: true, at: new Date(parseISO(L.N.start).getTime() - 30 * DAY_MS).toISOString(), whenText: L.days === 0 ? "Today" : L.days === 1 ? "Tomorrow" : `In ${L.days} days`,
+      colour: WC.alarm, icon: "lock", title: `Portfolios lock ${L.when}`, sub: `For a week after the exam, for end-of-year reviews. ${L.tail}`, to: me.role === "fellow" ? "#/reviews" : null });
+  }
+  const rotaChanges = (fid, by) => {
+    const plan = rotaPlan(fid);
+    return ibGroupBy(((plan && plan.changes) || []).filter((c) => ibRecent(c.at) && c.by !== by), (c) => toISO(new Date(c.at)))
+      .map((cs) => ({ at: ibLatest(cs.map((c) => c.at)), lines: changeLines(cs) })).filter((g) => g.lines.length);
+  };
+  if (me.role === "fellow") {
+    rotaChanges(me.id, me.id).forEach((g) => out.push({ at: g.at, colour: WC.rota, icon: "cal", title: "Your rotation plan changed", sub: g.lines.join(". "), to: "#/rotations" }));
+    const signed = S.entries.filter((e) => e.fellowId === me.id && e.status === "signed" && e.signoff && e.signoff.decision === "signed" && ibRecent(e.signoff.at));
+    ibGroupBy(signed, (e) => `${e.signoff.by}|${toISO(new Date(e.signoff.at))}`).forEach((es) => {
+      const verbs = new Set(es.map((e) => soLabels(entryType(S.cur, e.type)).signed));
+      const verb = verbs.size === 1 ? [...verbs][0] : "Signed off";
+      const who = es[0].signoff.byName || userName(es[0].signoff.by);
+      const names = es.map((e) => entryTitle(S.cur, e));
+      out.push({ at: ibLatest(es.map((e) => e.signoff.at)), colour: areaColour(typeArea(es[0].type)) || AREA.procedures.colour, icon: "check",
+        title: es.length === 1 ? `${verb}: ${names[0]}` : `${es.length} entries ${verb.toLowerCase()}`, sub: es.length === 1 ? who : `${who} · ${ibShortList(names)}`, to: es.length === 1 ? `#/entry/${es[0].id}` : "#/log" });
+    });
+    S.reviews.filter((r) => r.fellowId === me.id && r.outcome && r.status === "acknowledged" && ibRecent(r.outcome.at)).forEach((r) => {
+      out.push({ at: r.outcome.at, colour: AREA.assessments.colour, icon: "star", title: `${r.title}: outcome recorded`, sub: `${ibOutcomeName(r)} · ${r.outcome.byName || ""}`.replace(/ · $/, ""), to: `#/review/${r.id}` });
+    });
+    S.msf.filter((m) => m.fellowId === me.id && m.status === "released" && m.release && ibRecent(m.release.at)).forEach((m) => {
+      out.push({ at: m.release.at, colour: AREA.assessments.colour, icon: "users", title: "Your multi-source feedback is ready", sub: `Released by ${m.release.byName || "your supervisor"}`, to: `#/msf/${m.id}` });
+    });
+  } else {
+    const pd = me.role === "pd";
+    const mine = fellows().filter((f) => pd || (f.supervisorIds || []).includes(me.id));
+    const ids = new Set(mine.map((f) => f.id));
+    const name = (fid) => ibNoDr(userName(fid));
+    if (!pd) mine.forEach((f) => rotaChanges(f.id, me.id).forEach((g) => out.push({ at: g.at, colour: WC.rota, icon: "cal", title: `${ibNoDr(f.name)}’s rotations changed`, sub: g.lines.join(". "), to: `#/fellow/${f.id}/rotations` })));
+    const refl = S.assessments.filter((a) => a.assessorId === me.id && a.reflection && ibRecent(a.reflection.at));
+    ibGroupBy(refl, (a) => `${a.fellowId}|${toISO(new Date(a.reflection.at))}`).forEach((as) => {
+      const forms = as.map((a) => formById(S.cur, a.formId).name);
+      out.push({ at: ibLatest(as.map((a) => a.reflection.at)), colour: AREA.assessments.colour, icon: "edit",
+        title: as.length === 1 ? `${name(as[0].fellowId)} added a reflection` : `${name(as[0].fellowId)} added ${as.length} reflections`,
+        sub: as.length === 1 ? `On the ${forms[0]} you completed` : `On ${ibShortList(forms)}`, to: as.length === 1 ? `#/assessment/${as[0].id}` : `#/fellow/${as[0].fellowId}/assess` });
+    });
+    const seeReview = (r) => ids.has(r.fellowId) && (pd || (r.viewers || []).includes(me.id));
+    S.reviews.filter((r) => seeReview(r) && r.self && ibRecent(r.self.at)).forEach((r) => {
+      out.push({ at: r.self.at, colour: AREA.assessments.colour, icon: "star", title: `${name(r.fellowId)} added a self-review`, sub: r.title, to: `#/review/${r.id}` });
+    });
+    if (pd) {
+      S.reviews.filter((r) => seeReview(r) && r.supervisor && r.supervisor.by !== me.id && ibRecent(r.supervisor.at)).forEach((r) => {
+        out.push({ at: r.supervisor.at, colour: AREA.documents.colour, icon: "file", title: `${ibNoDr(r.supervisor.byName || userName(r.supervisor.by))} wrote a supervisor’s report`, sub: `${r.title} · ${name(r.fellowId)}`, to: `#/review/${r.id}` });
+      });
+      S.reviews.filter((r) => seeReview(r) && r.ack && ibRecent(r.ack.at)).forEach((r) => {
+        out.push({ at: r.ack.at, colour: AREA.projects.colour, icon: "check", title: `${name(r.fellowId)} acknowledged their outcome`, sub: r.title, to: `#/review/${r.id}` });
+      });
+    } else {
+      S.reviews.filter((r) => seeReview(r) && r.outcome && ibRecent(r.outcome.at)).forEach((r) => {
+        out.push({ at: r.outcome.at, colour: AREA.assessments.colour, icon: "star", title: `${name(r.fellowId)}: outcome recorded`, sub: `${r.title} · ${ibOutcomeName(r)}`, to: `#/review/${r.id}` });
+      });
+    }
+  }
+  return out.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 40);
+}
+
+/* ---------- the button and the sheet ---------- */
+function inboxButton() {
+  const n = inboxNeedCount();
+  const seen = inboxSeen();
+  const fresh = !n && inboxUpdates().some((u) => !seen || u.at > seen);
+  const label = n ? `Inbox: ${n} waiting for you` : fresh ? "Inbox: new updates" : "Inbox";
+  return `<button class="w-circ ib-btn" data-act="inbox" aria-label="${esc(label)}" title="Inbox">${icon("inbox", 22)}${n ? `<span class="w-dotbadge">${n > 99 ? "99+" : n}</span>` : fresh ? `<span class="ib-newdot" aria-hidden="true"></span>` : ""}</button>`;
+}
+function inboxRow(it, seen) {
+  const unread = !it.go && it.at && (!seen || it.at > seen);
+  const right = it.go ? `<span class="ib-go">${esc(it.go)}</span>`
+    : `<span class="ib-when">${esc(it.whenText || ibWhen(it.at))}</span>${unread ? `<span class="ib-dot"><span class="sr-only">New</span></span>` : ""}`;
+  const attrs = it.act ? `data-act="${esc(it.act)}"` : it.to ? navAttr(it.to) : "";
+  const tag = attrs ? "button" : "div";
+  const chip = it.colour === "ink" ? `<span class="ib-chip ink">` : `<span class="ib-chip" style="--c:${it.colour}">`;
+  return `<${tag} class="ib-row${it.go || unread ? "" : " read"}" ${attrs}>${chip}${icon(it.icon, 20)}</span><span class="ib-m"><span class="ib-t">${esc(it.title)}</span>${it.sub ? `<span class="ib-s">${esc(it.sub)}</span>` : ""}</span><span class="ib-r">${right}</span></${tag}>`;
+}
+function inboxHTML() {
+  const seen = S.ui.inboxPrev || "";
+  const needs = inboxNeeds(), ups = inboxUpdates();
+  const n = needs.reduce((s, x) => s + (x.n || 1), 0);
+  const head = `<div class="inbox-head"><h2>Inbox</h2><button class="w-circ" data-act="close-sheet-btn" aria-label="Close">${icon("x", 22)}</button></div>`;
+  if (!needs.length && !ups.length) {
+    const what = S.me.role === "fellow" ? "Returned entries, sign-offs, rotation changes and other news about your training show here." : "Sign-offs waiting for you and news about your fellows show here.";
+    return `<div class="inbox">${head}<div class="ib-empty">${kPouch(84, BRAND.colour)}<b>All caught up</b><span>${esc(what)}</span></div></div>`;
+  }
+  const needSec = `<div class="ib-h"><h3>Needs you${n ? ` <span class="ib-count">${n > 99 ? "99+" : n}</span>` : ""}</h3></div>`
+    + (needs.length ? `<div class="ib-list">${needs.map((x) => inboxRow(x, seen)).join("")}</div>` : `<p class="ib-none">${icon("check", 18)}Nothing needs you right now.</p>`);
+  const anyNew = ups.some((u) => !seen || u.at > seen);
+  const label = (u) => (u.pin ? "Coming up" : ibDaysAgo(u.at) <= 0 ? "Today" : ibDaysAgo(u.at) < 7 ? "This week" : "Earlier");
+  const groups = ibGroupBy(ups, label).map((g) => `<div class="ib-group">${esc(label(g[0]))}</div><div class="ib-list">${g.map((x) => inboxRow(x, seen)).join("")}</div>`).join("");
+  const upSec = `<div class="ib-h"><h3>Updates</h3>${anyNew ? `<button class="ib-link" data-act="inbox-read">Mark all read</button>` : ""}</div>`
+    + (ups.length ? groups : `<p class="ib-none">Nothing new in the last ${INBOX_DAYS} days.</p>`);
+  return `<div class="inbox">${head}${needSec}${upSec}</div>`;
+}
+/* On a computer the inbox drops down under its button, so it is placed from the button. */
+function placeInbox() {
+  const b = document.querySelector("[data-act=inbox]");
+  if (!b) return;
+  const r = b.getBoundingClientRect(), st = document.documentElement.style;
+  st.setProperty("--ib-top", `${Math.round(r.bottom + 12)}px`);
+  st.setProperty("--ib-right", `${Math.max(12, Math.round(window.innerWidth - r.right))}px`);
+}
+function openInbox() {
+  S.ui.inboxPrev = inboxSeen();
+  placeInbox();
+  S.sheet = inboxHTML();
+  setInboxSeen(nowIso());
+  render();
+}
+const INBOX_ACTIONS = {
+  inbox() { openInbox(); },
+  "inbox-read"() {
+    S.ui.inboxPrev = nowIso();
+    setInboxSeen(S.ui.inboxPrev);
+    S.sheet = inboxHTML();
+    renderSheet();
+  }
+};
+
 /* =====================================================================
    UI
    ===================================================================== */
@@ -7425,13 +7678,12 @@ function kPouch(size, colour, cls = "") {
   return `<svg class="k-pouch ${cls}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><path d="M20 30c0 17 13 30 30 30s30-13 30-30" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="24" r="12" fill="${colour}"/></svg>`;
 }
 /* Peek-a-boo: the joey pops up out of the pouch, then ducks back in (opening and busy screens). */
-let peekN = 0;
-function kPeek(size, inverse) {
-  const id = `kpk${++peekN}`;
+/* Draw-in: the pouch draws itself, then the joey drops in. Used while loading. */
+function kDraw(size, inverse) {
   const bg = inverse ? BRAND.colour : "#1E1E1E", fg = inverse ? "#1E1E1E" : BRAND.colour;
-  return `<svg class="k-mark k-peek" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}"><rect x="0" y="0" width="100" height="47"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="${bg}"/><g clip-path="url(#${id})"><circle class="joey" cx="50" cy="38" r="8" fill="${fg}"/></g><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="${fg}" stroke-width="7" stroke-linecap="round"/></svg>`;
+  return `<svg class="k-mark k-draw" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${bg}"/><path class="pouch" d="M31 42c0 11 8 19 19 19s19-8 19-19" fill="none" stroke="${fg}" stroke-width="7" stroke-linecap="round" pathLength="100"/><circle class="joey" cx="50" cy="38" r="8" fill="${fg}"/></svg>`;
 }
-const splashHTML = () => `<div class="splash">${kPeek(96)}<div class="splash-word">${BRAND.word}</div></div>`;
+const splashHTML = () => `<div class="splash">${kDraw(96)}<div class="splash-word">${BRAND.word}</div></div>`;
 /* The browser's own colours around the page: dark for sign-in, peach while loading, else the theme. */
 function setChrome(kind) {
   document.body.classList.toggle("on-auth", kind === "auth");
@@ -7973,8 +8225,8 @@ function nextSummative(u) {
 /* ---------- Home: the top bar ---------- */
 function homeTop(u, self) {
   const ev = u && u.role === "fellow" ? evalF(u) : null;
-  const dark = themeDark();
-  const tools = `<button class="w-circ" data-act="theme" aria-label="${dark ? "Light mode" : "Dark mode"}" title="${dark ? "Light mode" : "Dark mode"}">${icon(dark ? "sun" : "moon", 22)}</button>
+  /* The inbox and settings. Dark mode is in the settings sheet, to leave room on a phone. */
+  const tools = `${inboxButton()}
     <button class="w-circ" data-act="profile" aria-label="Account and settings" title="Account and settings">${icon("sliders", 22)}</button>`;
   if (self && S.me.role === "fellow") {
     const blk = ev.nowBlock ? rotaBlock(S.cur, ev.nowBlock.block) : null;
@@ -8102,8 +8354,6 @@ function viewDashboard(u, self) {
   notes.push(completionCard(u, self));
   if (self) {
     notes.push(yearDoneCard(u, self));
-    notes.push(lockSoonNotice("fellow"));
-    notes.push(rotaNotice(ev, self));
   }
   const cards = fellowCards(u, ev, self).map(wcard).join("") + (self ? (fellowLockCard() || quickLogCard(u)) : "");
   const side = `${wSection(self ? "Shortcuts" : "More for this fellow", "", fellowShortcuts(u, ev, self))}${stillToClose(u, ev, self)}${recentActivity(u, self)}`;
@@ -8686,6 +8936,7 @@ async function onClick(ev) {
     if (BRAND_ACTIONS[act]) { await BRAND_ACTIONS[act](el); return; }
     if (PDF_ACTIONS[act]) { await PDF_ACTIONS[act](el); return; }
     if (UPDATE_ACTIONS[act]) { await UPDATE_ACTIONS[act](el); return; }
+    if (INBOX_ACTIONS[act]) { await INBOX_ACTIONS[act](el); return; }
     switch (act) {
       case "review-start": S.sheet = null; S.ui.reviewedIds = []; S.ui.reviewSkipped = []; if (location.hash === "#/review-next") render(); else go("#/review-next"); break;
       case "nav": S.sheet = null; if (location.hash === el.dataset.to) render(); else go(el.dataset.to); break;
