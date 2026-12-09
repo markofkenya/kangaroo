@@ -807,17 +807,19 @@ textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mono
 .fcard-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .fcard-top h2 { font-size: 20px; letter-spacing: -0.025em; }
 .fcard-top .sub { font-size: 13.5px; color: var(--dim); font-weight: 500; margin-top: 3px; }
+.cc-gap { display: block; height: 22px; }
 .ftiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 16px; text-align: center; color: #1E1E1E; }
 .ftile { background: var(--area); border-radius: 14px; padding: 8px 2px 9px; min-width: 0; border: 1.5px solid rgba(30, 30, 30, 0.85); }
-.ftile .ic { display: block; font-size: 15px; font-weight: 900; line-height: 1.2; }
+.ftile .ic { display: block; font-size: 15px; font-weight: 900; line-height: 1.2; min-height: 18px; }
 .ftile .n { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ftile .l { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .fflags { list-style: none; margin: 14px 0 0; padding: 12px 0 0; display: grid; gap: 5px; font-size: 14.5px; border-top: 1px solid var(--line); }
 .fflags a { display: flex; gap: 9px; align-items: flex-start; color: var(--text2); font-weight: 500; text-decoration: none; padding: 2px 0; }
 .fflags a:hover span:last-child { text-decoration: underline; }
 .fflags b { flex: none; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #1E1E1E; border: 1.5px solid #1E1E1E; margin-top: 1px; }
-.fflags .sev-critical b { background: var(--c-alarm-hi); }
-.fflags .sev-warning b { background: var(--c-alarm); }
+/* Reminders are facts: the important ones amber, the rest plain. */
+.fflags .sev-critical b { background: var(--c-alarm); }
+.fflags .sev-warning b { background: var(--bg3); }
 .fflags .more b { border: 0; background: none; }
 .fflags .more a { color: var(--dim); font-weight: 700; }
 .seg-toggle { display: inline-flex; background: transparent; border: 2px solid var(--text); border-radius: 999px; padding: 3px; gap: 2px; }
@@ -3324,7 +3326,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.15.1 (stay on the signed entry)";
+const APP_VERSION = "0.16.0 (progress, not verdicts)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3369,7 +3371,7 @@ function visibleEntries(me, entries) {
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v13";
+    this.key = "neo-portfolio-demo-v14";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -3992,7 +3994,8 @@ function buildDemoData() {
           const latest = q === quarters - 1;
           const a = { id: uidGen() + "q" + assessments.length, formId: form.id, fellowId: f.id, assessorId: signer, viewers: [...f.supervisorIds], status: latest && rnd() < 0.5 ? "completed" : "closed",
             request: { date: iso(d), period: quarterName(win, q) },
-            form: { by: signer, byName: supName(signer), at: d.toISOString(), ratings, overall: pick(eff > 1 ? ["indirect", "independent"] : ["direct", "indirect"]), strengths: pick(strengthsPool), development: pick(devPool), actions: pick(actionPool) },
+            // The supervisor's progress check: most fellows on track; the slowest drew a concern, then needed support.
+            form: { by: signer, byName: supName(signer), at: d.toISOString(), ratings, overall: pick(eff > 1 ? ["indirect", "independent"] : ["direct", "indirect"]), progress: eff <= 0.6 ? (latest ? "support" : "concerns") : eff < 0.85 && latest ? "concerns" : "ontrack", strengths: pick(strengthsPool), development: pick(devPool), actions: pick(actionPool) },
             createdBy: signer, createdAt: d.toISOString(), updatedAt: d.toISOString() };
           if (a.status === "closed") a.reflection = { text: "Discussed with my supervisor; agreed the actions above.", at: d.toISOString() };
           assessments.push(a);
@@ -4426,28 +4429,36 @@ function totalTarget(target, win) {
   return null;
 }
 
-/* Rating returns one of: done, ontrack, behind, wellbehind, notdue, overdue, tracked, optional */
-function rate({ count, target, expected, dueMonth, win, optional }) {
+/* Progress, not verdicts. Rating returns one of: done, progress, notdue,
+   overdue (a fixed due date has passed), below (attendance under the minimum),
+   tracked, optional. There is no pace: nobody is "behind" by a formula. */
+function rate({ count, target, dueMonth, win, optional }) {
   if (target == null || target === 0) return optional ? "optional" : "tracked";
   if (count >= target) return "done";
   if (optional) return "optional";
   if (dueMonth) return win.monthsElapsed < dueMonth ? "notdue" : "overdue";
-  if (!win.started || expected < 1) return "ontrack";
-  const r = count / expected;
-  if (r >= 1) return "ontrack";
-  if (r >= 0.7) return "behind";
-  return "wellbehind";
+  return "progress";
 }
+const RATING_PROGRESS = { tone: "neutral", icon: "·", label: "In progress" };
 const RATING = {
   done: { tone: "good", icon: "✓", label: "Complete" },
-  ontrack: { tone: "good", icon: "✓", label: "On track" },
-  behind: { tone: "warning", icon: "!", label: "Slightly behind" },
-  wellbehind: { tone: "critical", icon: "✕", label: "Behind" },
-  overdue: { tone: "critical", icon: "✕", label: "Overdue" },
+  progress: RATING_PROGRESS,
+  overdue: { tone: "warning", icon: "!", label: "Past due" },
+  below: { tone: "warning", icon: "!", label: "Below minimum" },
   notdue: { tone: "neutral", icon: "·", label: "Not yet due" },
   tracked: { tone: "neutral", icon: "·", label: "Logged" },
-  optional: { tone: "neutral", icon: "·", label: "Optional" }
+  optional: { tone: "neutral", icon: "·", label: "Optional" },
+  // Older names, still in progress snapshots saved with past reviews: shown as plain progress.
+  ontrack: RATING_PROGRESS, behind: RATING_PROGRESS, wellbehind: RATING_PROGRESS
 };
+/* The judgement that replaces the formula: set by a person, at a progress check
+   (the quarterly formative) or as the outcome of a summative review. */
+const PROGRESS_LEVELS = [
+  { id: "ontrack", name: "On track", tone: "good", icon: "✓" },
+  { id: "concerns", name: "Some concerns", tone: "warning", icon: "!" },
+  { id: "support", name: "Needs support", tone: "critical", icon: "!" }
+];
+const progressLevel = (id) => PROGRESS_LEVELS.find((x) => x.id === id) || null;
 
 function daysInRange(from, to) {
   const a = parseISO(from), b = parseISO(to);
@@ -4469,8 +4480,8 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     const when = inYear.filter((m) => !m.past).map((m) => monthLabel(m.key)).slice(0, 3);
     let rating;
     if (count >= target) rating = "done";
-    else if (planned < target) rating = yearOver ? "overdue" : "behind";
-    else rating = yearStarted ? "ontrack" : "notdue";
+    else if (planned < target) rating = yearOver ? "overdue" : "progress";
+    else rating = yearStarted ? "progress" : "notdue";
     const note = count >= target ? "" : planned < target ? `Only ${planned} of ${target} planned` : `Planned: ${when.join(", ")}`;
     return { req, count, pending, target, expected: null, rating, note };
   }
@@ -4486,7 +4497,7 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     if (passed) rating = "done";
     else if (failed && !passPending) { rating = "overdue"; note = `Not passed (${fmtDate(entryDate(failed))}); resit needed`; }
     else if (win.monthsElapsed < dueMonth) { rating = "notdue"; note = `Due ${monthLabel(monthKey(addMonths(win.start, (req.exam.year - 1) * 12 + examMonth - 1)), true)}`; }
-    else rating = passPending ? "behind" : "overdue";
+    else rating = passPending ? "progress" : "overdue";
     if (passPending && !passed) note = "Pass logged, awaiting verification";
     return { req, count: passed ? 1 : 0, pending: passPending && !passed ? 1 : 0, target: 1, expected: null, rating, note, dueMonth, dueDate: toISO(trainingMonthEnd(win, dueMonth)) };
   }
@@ -4506,7 +4517,7 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     if (count >= quarters) rating = "done";
     else if (!win.started) rating = "notdue";
     else if (missing.length) rating = "overdue";
-    else rating = "ontrack";
+    else rating = "progress";
     const nextQ = [...Array(quarters).keys()].find((q) => !covered.has(q) && !missing.includes(q));
     const note = missing.length ? `Missing: ${missing.map((q) => quarterName(win, q)).join("; ")}`
       : nextQ != null && win.started ? `${quarterName(win, nextQ)} due by ${fmtDate(toISO(quarterLastDay(win, nextQ)))}` : "";
@@ -4521,9 +4532,8 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     let rating;
     if (count >= target) rating = "done";
     else if (req.optional) rating = count ? "tracked" : "optional";
-    else if (count >= expected) rating = "ontrack";
-    else if (count + pending >= expected || expected - count <= 1) rating = "behind";
-    else rating = "wellbehind";
+    else if (ms.some((m) => m.state === "overdue")) rating = "overdue";
+    else rating = "progress";
     return { req, count, pending, target, expected, rating };
   }
   if (req.kind === "documents") {
@@ -4576,7 +4586,7 @@ function attendance(user, entries, cur, win, today = new Date()) {
   const pct = wd > 0 ? Math.max(0, (wd - absent) / wd * 100) : null;
   const min = att.minPercent || 85;
   let rating = "notdue";
-  if (pct != null) rating = pct >= min ? (win.finished ? "done" : "ontrack") : pct >= min - 3 ? "behind" : "wellbehind";
+  if (pct != null) rating = pct >= min ? (win.finished ? "done" : "progress") : "below";
   return { pct, absentDays: absent, pendingDays, workingDays: wd, min, rating };
 }
 
@@ -4605,9 +4615,8 @@ function cpdYear(entries, cur, year, today = new Date()) {
   const expected = target * frac;
   let rating;
   if (points >= target) rating = "done";
-  else if (frac >= 1) rating = "wellbehind";
-  else if (expected < 1 || points >= expected) rating = "ontrack";
-  else rating = points >= expected * 0.7 ? "behind" : "wellbehind";
+  else if (frac >= 1) rating = "overdue";
+  else rating = "progress";
   return { points, target, expected, rating, list, year };
 }
 
@@ -4638,7 +4647,7 @@ function evaluateFellow(user, allEntries, cur, today = new Date(), extra = {}) {
   const groups = Object.keys(GROUPS).map((g) => ({ id: g, label: GROUPS[g], items: reqs.filter((r) => r.req.group === g) })).filter((g) => g.items.length);
   const cov = coverage(entries, cur);
   const covExpected = cov.total * win.frac;
-  const covRating = cov.covered >= cov.total ? "done" : (covExpected < 1 || cov.covered >= covExpected) ? "ontrack" : cov.covered >= covExpected * 0.7 ? "behind" : "wellbehind";
+  const covRating = cov.covered >= cov.total ? "done" : "progress";
   const att = attendance(user, entries, cur, win, today);
   const cpd = cpdYear(entries, cur, cpdYearOf(today, cur), today);
   const pending = entries.filter((e) => e.status === "pending").length;
@@ -4646,9 +4655,8 @@ function evaluateFellow(user, allEntries, cur, today = new Date(), extra = {}) {
   const rated = reqs.filter((r) => !r.req.optional && !["tracked", "optional", "notdue"].includes(r.rating));
   const ratings = [...rated.map((r) => r.rating), covRating, att.rating].filter((r) => r !== "notdue");
   const summary = {
-    onTrack: ratings.filter((r) => ["done", "ontrack"].includes(r)).length,
-    behind: ratings.filter((r) => r === "behind").length,
-    wellBehind: ratings.filter((r) => ["wellbehind", "overdue"].includes(r)).length,
+    complete: ratings.filter((r) => r === "done").length,
+    pastDue: ratings.filter((r) => ["overdue", "below"].includes(r)).length,
     total: ratings.length
   };
   const toReflect = mine.assessments.filter((a) => a.status === "completed").length;
@@ -4909,7 +4917,7 @@ function viewAssessments(u, self) {
   const qf = ev.reqs.find((r) => r.req.kind === "quarterly");
   const head = whead({
     title: "Assessments", colour: AREA.assessments.colour, kicker: self ? "Formatives, MSF and exams" : `${u.name} · assessments`, big: pctText(prog), unit: "%",
-    sub: `${statusChip(areaRating(items).rating)} · ${esc(`${fmtNum(prog.done)} of ${fmtNum(prog.target)} complete${qf && qf.note ? ` · ${qf.note}` : ""}`)}`,
+    sub: `${(() => { const r = areaRating(items).rating; return r === "progress" ? "" : `${statusChip(r)} · `; })()}${esc(`${fmtNum(prog.done)} of ${fmtNum(prog.target)} complete${qf && qf.note ? ` · ${qf.note}` : ""}`)}`,
     tab: self ? { label: "Request assessment", right: `${(S.cur.assessmentForms || []).length} forms`, attrs: `data-act="form-picker"` } : { label: "Start an assessment", attrs: `data-act="form-picker" data-fellow="${esc(u.id)}"` },
     acts: self ? [act("plus", "Request", `data-act="form-picker"`), openRound ? act("users", "Open MSF", navAttr(`#/msf/${openRound.id}`)) : act("users", "Start MSF", `data-act="start-msf"`), act("award", "Log exam", navAttr("#/log/new/exam"))] : [act("plus", "Assess", `data-act="form-picker" data-fellow="${esc(u.id)}"`)]
   });
@@ -4961,6 +4969,7 @@ function ratingsHTML(f, prev) {
     <div><h2>Ratings</h2><p class="muted small" style="margin:6px 0 0">${scaleKey(scale)}</p></div>
     ${f.domains.map(([id, name]) => segRow(`r_${id}`, name, scale, r[id])).join("")}
     <div class="field"><label for="a-overall">Overall judgement <span class="req-star">*</span></label><select id="a-overall" name="overall"><option value="">Select…</option>${(S.cur.entrustment || []).map((o) => `<option value="${esc(o.id)}" ${p.overall === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></div>
+    ${formHasCheck(f) ? `<fieldset class="rate-row"><legend>Overall progress in training <span class="req-star">*</span></legend><div class="seg" style="--n:${PROGRESS_LEVELS.length}">${PROGRESS_LEVELS.map((l) => `<label><input type="radio" name="progress" value="${esc(l.id)}" ${p.progress === l.id ? "checked" : ""}><span>${esc(l.name)}</span></label>`).join("")}</div><p class="muted small" style="margin:8px 0 0">Your judgement, shown to the fellow and the programme director as the latest progress check. Kangaroo doesn't rate progress on its own.</p></fieldset>` : ""}
     ${ta("strengths", "Strengths", p.strengths)}${ta("development", "Areas to develop", p.development)}${ta("actions", "Agreed actions", p.actions)}
   </div>`;
 }
@@ -5034,11 +5043,13 @@ async function submitAssess(form) {
     if (missing.length) errors.push(`Rate every domain (use ${(S.cur.assessmentScale.find((s) => s.id === "na") || {}).short || "N/O"} if not observed). Missing: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "…" : ""}`);
     const overall = String(fd.get("overall") || "");
     if (!overall) errors.push("Choose an overall judgement");
+    const progress = formHasCheck(f) ? String(fd.get("progress") || "") : "";
+    if (formHasCheck(f) && !progressLevel(progress)) errors.push("Choose how the fellow is progressing overall");
     const t = (k) => String(fd.get(k) || "").trim();
     const strengths = t("strengths"), development = t("development"), actions = t("actions");
     if (!strengths && !development) errors.push("Add a comment on strengths or areas to develop");
     if ([strengths, development, actions].some((x) => x && PHI_RE.test(x))) phi.push("Comments");
-    formData = { by: S.me.id, byName: S.me.name, at: nowIso(), ratings, overall, strengths, development, actions };
+    formData = { by: S.me.id, byName: S.me.name, at: nowIso(), ratings, overall, ...(progress ? { progress } : {}), strengths, development, actions };
   }
   if (errors.length) { formError(form, errors); return; }
   if (phi.length && !(await askConfirm(`${phi.join(", ")} may contain a patient identifier. Save anyway?`, { ok: "Save anyway" }))) return;
@@ -5098,6 +5109,7 @@ function viewAssessmentDetail(id) {
     parts.push(`<div class="card"><div class="card-head"><h2>Ratings</h2><span class="muted small">${esc(fo.byName || userName(fo.by))} · ${esc(fmtDate((fo.at || "").slice(0, 10)))}</span></div>
       <div class="kv">${f.domains.map(([d, name]) => `<div class="k">${esc(name)}</div><div class="v">${ratingBadge(scale, (fo.ratings || {})[d])}</div>`).join("")}
       <div class="k">Overall</div><div class="v"><b>${esc(scaleName(S.cur.entrustment, fo.overall))}</b></div>
+      ${progressLevel(fo.progress) ? `<div class="k">Progress in training</div><div class="v">${(() => { const l = progressLevel(fo.progress); return `<span class="status s-${l.tone}"><span class="dot">${l.icon}</span>${esc(l.name)}</span>`; })()}</div>` : ""}
       ${fo.strengths ? `<div class="k">Strengths</div><div class="v">${esc(fo.strengths)}</div>` : ""}
       ${fo.development ? `<div class="k">Areas to develop</div><div class="v">${esc(fo.development)}</div>` : ""}
       ${fo.actions ? `<div class="k">Agreed actions</div><div class="v">${esc(fo.actions)}</div>` : ""}</div></div>`);
@@ -5802,17 +5814,41 @@ const P3_ACTIONS = {
 const DAYS_WAITING_FLAG = 14;
 const daysSince = (iso) => (iso ? (Date.now() - new Date(iso).getTime()) / 864e5 : 0);
 
-/* Combine the ratings of one area (e.g. all procedures) into a single status:
-   a quarter or more of items behind makes the area "Behind"; a quarter or more
-   at least slightly behind makes it "Slightly behind". */
+/* One area (e.g. all procedures) as plain progress: how many items are
+   complete, and whether any fixed due date has passed. No verdict on pace. */
 function areaRating(items) {
   const rated = items.filter((i) => !i.req.optional && !["tracked", "optional", "notdue"].includes(i.rating));
-  if (!rated.length) return { rating: items.some((i) => i.count) ? "tracked" : "notdue", ok: 0, total: 0 };
-  const bad = rated.filter((i) => ["wellbehind", "overdue"].includes(i.rating)).length;
-  const warn = rated.filter((i) => i.rating === "behind").length;
-  const ok = rated.length - bad - warn;
-  const rating = bad / rated.length >= 0.25 ? "wellbehind" : (bad + warn) / rated.length >= 0.25 ? "behind" : rated.every((i) => i.rating === "done") ? "done" : "ontrack";
-  return { rating, ok, total: rated.length };
+  if (!rated.length) return { rating: items.some((i) => i.count) ? "tracked" : "notdue", ok: 0, total: 0, late: 0 };
+  const ok = rated.filter((i) => i.rating === "done").length;
+  const late = rated.filter((i) => ["overdue", "below"].includes(i.rating)).length;
+  const rating = ok === rated.length ? "done" : late ? "overdue" : "progress";
+  return { rating, ok, total: rated.length, late };
+}
+
+/* ---------- progress checks: the judgement, made by people ---------- */
+const formHasCheck = (f) => !!f && (f.progressCheck === true || (f.progressCheck !== false && f.schedule === "quarterly"));
+/* Every check for a fellow, newest first: quarterly formatives with an overall
+   progress answer, and the outcomes of summative reviews. */
+function progressChecks(fid) {
+  const out = [];
+  S.assessments.filter((a) => a.fellowId === fid && a.form && a.form.progress && ["completed", "closed"].includes(a.status)).forEach((a) => {
+    const lv = progressLevel(a.form.progress);
+    if (lv) out.push({ at: a.form.at || a.updatedAt || "", level: lv, by: a.form.byName || userName(a.form.by), what: formById(S.cur, a.formId).name, to: `#/assessment/${a.id}` });
+  });
+  const outcomes = (S.cur.reviews || {}).outcomes || [];
+  S.reviews.filter((r) => r.fellowId === fid && r.outcome && ["final", "acknowledged"].includes(r.status)).forEach((r) => {
+    const o = outcomes.find((x) => x.id === r.outcome.outcomeId);
+    if (!o) return;
+    const lv = progressLevel(o.tone === "good" ? "ontrack" : o.tone === "warning" ? "concerns" : "support");
+    out.push({ at: r.outcome.at || "", level: lv, by: r.outcome.byName || "", what: r.title, outcome: o.name, to: `#/review/${r.id}` });
+  });
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+const latestCheck = (fid) => progressChecks(fid)[0] || null;
+const checkLine = (c) => `${c.what} · ${c.by ? `${c.by}, ` : ""}${fmtDate(String(c.at).slice(0, 10))}`;
+function checkChip(c) {
+  if (!c) return `<span class="status s-neutral"><span class="dot">·</span>No check yet</span>`;
+  return `<span class="status s-${c.level.tone}" title="${esc(checkLine(c))}"><span class="dot">${c.level.icon}</span>${esc(c.level.name)}</span>`;
 }
 
 /* ---------- flags ---------- */
@@ -5821,7 +5857,7 @@ function flagsFor(f, ev) {
   const add = (sev, text, to) => out.push({ fellowId: f.id, sev, text, to });
   const base = `#/fellow/${f.id}`;
   if (ev.att.pct != null && ev.att.pct < ev.att.min) add("critical", `Attendance ${Math.round(ev.att.pct)}% (minimum ${ev.att.min}%)`, base);
-  ev.reqs.filter((r) => r.req.group === "courses" && r.rating === "overdue").forEach((r) => add("critical", `${r.req.label} overdue (was due by ${fmtDate(r.dueDate)})`, `${base}/log`));
+  ev.reqs.filter((r) => r.req.group === "courses" && r.rating === "overdue").forEach((r) => add("critical", `${r.req.label} was due by ${fmtDate(r.dueDate)}`, `${base}/log`));
   const docs = documentStatuses(S.cur, ev.entries);
   docs.filter((d) => d.doc.required).forEach((d) => {
     if (d.state === "expired") add("critical", `${d.doc.name} expired`, `${base}/documents`);
@@ -5831,7 +5867,7 @@ function flagsFor(f, ev) {
   });
   (S.cur.projects || []).filter((p) => p.required).forEach((p) => {
     const late = projectMilestones(p, ev.entries, ev.win).filter((m) => m.state === "overdue" || m.state === "returned");
-    if (late.length) add(late.length >= 2 ? "critical" : "warning", `${p.short || p.name}: ${late.length} milestone${late.length === 1 ? "" : "s"} overdue (${late[0].name})`, `${base}/projects`);
+    if (late.length) add(late.length >= 2 ? "critical" : "warning", `${p.short || p.name}: ${late.length} milestone${late.length === 1 ? "" : "s"} past the due date (${late[0].name})`, `${base}/projects`);
   });
   S.msf.filter((m) => m.fellowId === f.id && m.status !== "released").forEach((m) => {
     const n = msfResponseCount(m.id);
@@ -5864,7 +5900,6 @@ function flagsFor(f, ev) {
     if (!r && due.date <= todayISO()) add("warning", `${p.name} due ${fmtDate(due.date)}, not started`, `${base}/reviews`);
     else if (r && r.status === "open" && daysSince(r.createdAt) > 30) add("warning", `${p.name} open for ${Math.floor(daysSince(r.createdAt))} days`, `#/review/${r.id}`);
   });
-  if (ev.cpd.target && ["behind", "wellbehind"].includes(ev.cpd.rating)) add("warning", `CPD ${fmtNum(ev.cpd.points)} of ${ev.cpd.target} points this year`, `${base}/cpd`);
   ev.reqs.filter((r) => r.req.kind === "exam" && r.rating === "overdue").forEach((r) => add("critical", r.note ? `${r.req.label}: ${r.note.charAt(0).toLowerCase()}${r.note.slice(1)}` : `${r.req.label}: no pass recorded`, `${base}/log`));
   ev.reqs.filter((r) => r.req.kind === "quarterly" && r.missing && r.missing.length).forEach((r) => add("critical", `${r.req.label} missing: ${r.missing.map((q) => quarterName(ev.win, q)).join("; ")}`, `${base}/assess`));
   if (S.cur.rota && ev.rotaMonths.length && ev.win.started && !ev.win.finished) {
@@ -5875,7 +5910,8 @@ function flagsFor(f, ev) {
   }
   return out;
 }
-const SEV = { critical: ["critical", "✕"], warning: ["warning", "!"] };
+/* Reminders are facts, not verdicts: the important ones in amber, the rest plain. */
+const SEV = { critical: ["warning", "!"], warning: ["neutral", "·"] };
 
 /* ---------- cohort grid ---------- */
 function cohortColumns() {
@@ -5905,60 +5941,67 @@ function cohortCell(col, ev) {
     const grp = ev.groups.find((x) => x.id === (col.id === "cpdreq" ? "cpd" : col.id));
     if (!grp) return `<td class="cc"><span class="muted">–</span></td>`;
     const a = areaRating(grp.items);
-    rating = a.rating; sub = a.total ? `${a.ok}/${a.total}` : "";
-    title = `${col.title}: ${a.total ? `${a.ok} of ${a.total} on track` : RATING[a.rating].label}`;
+    rating = a.rating;
+    if (["courses", "documents"].includes(col.id)) { sub = a.total ? `${a.ok}/${a.total}` : ""; title = `${col.title}: ${a.total ? `${a.ok} of ${a.total} complete` : RATING[a.rating].label}`; }
+    else if (col.id === "projects") { const it = grp.items.find((i) => !i.req.optional) || grp.items[0]; sub = `${it.count}/${it.target}`; title = `${col.title}: ${it.count} of ${it.target} milestones signed off`; }
+    else { const p = sumProgress(grp.items); sub = p.target ? `${pctText(p)}%` : ""; title = `${col.title}: ${p.target ? `${fmtNum(p.done)} of ${fmtNum(p.target)} towards the targets` : RATING[a.rating].label}`; }
   }
+  // Only a fact gets a mark: complete, or a due date that has passed. Progress itself is just the number.
   const r = RATING[rating] || RATING.tracked;
-  return `<td class="cc" title="${esc(title)}"><span class="status s-${r.tone}"><span class="dot" aria-label="${esc(r.label)}">${r.icon}</span></span><span class="cc-sub num">${esc(sub)}</span></td>`;
+  const mark = rating === "done" || ["overdue", "below"].includes(rating);
+  return `<td class="cc" title="${esc(title)}">${mark ? `<span class="status s-${r.tone}"><span class="dot" aria-label="${esc(r.label)}">${r.icon}</span></span>` : `<span class="cc-gap" aria-hidden="true"></span>`}<span class="cc-sub num">${esc(sub)}</span></td>`;
 }
-/* Six coloured tiles per fellow, one per area, each with a status symbol. */
+/* Six coloured tiles per fellow, one per area: how far through its targets,
+   with ✓ when complete and ! when a fixed due date has passed. No pace marks. */
 function fellowAreaTiles(ev) {
   const tile = (area, rating, n, detail) => {
-    const r = RATING[rating] || RATING.tracked;
-    const label = `${AREA[area].name}: ${detail}. ${r.label}.`;
-    return `<div class="ftile" style="--area:${AREA[area].colour}" title="${esc(label)}"><span class="ic" aria-hidden="true">${r.icon}</span><span class="n num" aria-hidden="true">${esc(n)}</span><span class="l" aria-hidden="true">${esc(AREA[area].short)}</span><span class="sr">${esc(label)}</span></div>`;
+    const mark = rating === "done" ? "✓" : ["overdue", "below"].includes(rating) ? "!" : "";
+    const note = mark ? ` ${RATING[rating].label}.` : "";
+    const label = `${AREA[area].name}: ${detail}.${note}`;
+    return `<div class="ftile" style="--area:${AREA[area].colour}" title="${esc(label)}"><span class="ic" aria-hidden="true">${mark}</span><span class="n num" aria-hidden="true">${esc(n)}</span><span class="l" aria-hidden="true">${esc(AREA[area].short)}</span><span class="sr">${esc(label)}</span></div>`;
   };
-  const fromGroup = (id) => {
+  const fromGroup = (id, how) => {
     const g = ev.groups.find((x) => x.id === id);
     if (!g) return tile(id, "notdue", "–", "nothing set");
     const a = areaRating(g.items);
-    return tile(id, a.rating, a.total ? `${a.ok}/${a.total}` : "–", a.total ? `${a.ok} of ${a.total} items on track` : RATING[a.rating].label);
+    if (how === "count") return tile(id, a.rating, a.total ? `${a.ok}/${a.total}` : "–", a.total ? `${a.ok} of ${a.total} complete` : RATING[a.rating].label);
+    if (how === "milestones") { const it = g.items.find((i) => !i.req.optional) || g.items[0]; return tile(id, a.rating, `${it.count}/${it.target}`, `${it.count} of ${it.target} milestones signed off`); }
+    const p = sumProgress(g.items);
+    return tile(id, a.rating, p.target ? `${pctText(p)}%` : "–", p.target ? `${fmtNum(p.done)} of ${fmtNum(p.target)} towards the targets` : "nothing set");
   };
   return fromGroup("procedures") + fromGroup("assessments") + fromGroup("academic")
     + tile("cpd", ev.cpd.rating, fmtNum(ev.cpd.points), ev.cpd.target ? `${fmtNum(ev.cpd.points)} of ${ev.cpd.target} points in ${cpdYearLabel(ev.cpd.year, S.cur)}` : `${fmtNum(ev.cpd.points)} points logged in ${cpdYearLabel(ev.cpd.year, S.cur)} (no target)`)
-    + fromGroup("projects") + fromGroup("documents");
+    + fromGroup("projects", "milestones") + fromGroup("documents", "count");
 }
-const TONE_OF = { wellbehind: "critical", overdue: "critical", behind: "warning", ontrack: "good", done: "good" };
-function fellowCard({ f, ev, flags }) {
-  const overall = overallRating(ev.summary);
-  const r = RATING[overall] || RATING.notdue;
-  const tone = TONE_OF[overall] || "neutral";
+function fellowCard({ f, ev, flags, check }) {
+  const tone = check ? check.level.tone : "neutral";
+  const r = check ? { icon: check.level.icon, label: check.level.name } : { icon: "·", label: "No check yet" };
   const sorted = flags.slice().sort((a, b) => (a.sev === "critical" ? 0 : 1) - (b.sev === "critical" ? 0 : 1));
   const shown = sorted.slice(0, 3);
   const away = ev.nowBlock && S.cur.rota && ev.nowBlock.block !== S.cur.rota.defaultBlock ? rotaBlock(S.cur, ev.nowBlock.block).name : "";
   const sub = [trainingLabel(ev.win, f.startDate), away ? `on ${away}` : "", ev.pending ? `${ev.pending} awaiting sign-off` : ""].filter(Boolean).join(" · ");
-  return `<article class="fcard t-${tone}" data-act="nav" data-to="#/fellow/${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.name)}: ${esc(r.label)}, ${flags.length} flag${flags.length === 1 ? "" : "s"}">
-    <div class="fcard-top"><div class="fcard-id"><div class="avatar" aria-hidden="true">${esc(initials(f.name))}</div><div><h2>${esc(f.name)}</h2><div class="sub">${esc(sub)}</div></div></div><span class="tone-pill t-${tone}">${r.icon} ${esc(r.label)}</span></div>
+  return `<article class="fcard t-${tone}" data-act="nav" data-to="#/fellow/${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.name)}: last check ${esc(r.label)}, ${flags.length} reminder${flags.length === 1 ? "" : "s"}">
+    <div class="fcard-top"><div class="fcard-id"><div class="avatar" aria-hidden="true">${esc(initials(f.name))}</div><div><h2>${esc(f.name)}</h2><div class="sub">${esc(sub)}</div></div></div><span class="tone-pill t-${tone}"${check ? ` title="${esc(checkLine(check))}"` : ""}>${r.icon} ${esc(r.label)}</span></div>
     <div class="ftiles">${fellowAreaTiles(ev)}</div>
     ${shown.length ? `<ul class="fflags">${shown.map((x) => `<li class="sev-${x.sev}"><a href="#" data-act="nav" data-to="${esc(x.to)}"><b aria-hidden="true">${SEV[x.sev][1]}</b><span>${esc(x.text)}</span></a></li>`).join("")}${sorted.length > 3 ? `<li class="more"><a href="#" data-act="nav" data-to="#/fellow/${esc(f.id)}"><b></b><span>${sorted.length - 3} more</span></a></li>` : ""}</ul>` : ""}
   </article>`;
 }
 function viewCohort(list, { pd }) {
   const cols = cohortColumns();
-  const rows = list.map((f) => { const ev = evalF(f); return { f, ev, flags: flagsFor(f, ev) }; })
-    .sort((a, b) => b.flags.filter((x) => x.sev === "critical").length - a.flags.filter((x) => x.sev === "critical").length || b.flags.length - a.flags.length || a.f.name.localeCompare(b.f.name));
+  const LV = { support: 0, concerns: 1 };
+  const rows = list.map((f) => { const ev = evalF(f); return { f, ev, flags: flagsFor(f, ev), check: latestCheck(f.id) }; })
+    .sort((a, b) => (LV[(a.check || {}).level?.id] ?? 2) - (LV[(b.check || {}).level?.id] ?? 2) || b.flags.filter((x) => x.sev === "critical").length - a.flags.filter((x) => x.sev === "critical").length || b.flags.length - a.flags.length || a.f.name.localeCompare(b.f.name));
   const allFlags = rows.flatMap((r) => r.flags);
-  const serious = allFlags.filter((x) => x.sev === "critical").length;
   const pendingAll = S.entries.filter((e) => e.status === "pending" && list.some((f) => f.id === e.fellowId)).length;
-  const onTrack = rows.filter((r) => overallRating(r.ev.summary) === "ontrack").length;
+  const checks = checkCounts(rows);
   const view = S.ui.cohortView === "table" ? "table" : "cards";
   const toggle = `<div class="seg-toggle" role="group" aria-label="Cohort view"><button class="${view === "cards" ? "on" : ""}" data-act="cohort-view" data-view="cards" aria-pressed="${view === "cards"}">Cards</button><button class="${view === "table" ? "on" : ""}" data-act="cohort-view" data-view="table" aria-pressed="${view === "table"}">Table</button></div>`;
   const legendPills = `<div class="area-legend" aria-label="Area colours">${Object.values(AREA).map((a) => `<span style="--area:${a.colour}">${esc(a.name)}</span>`).join("")}</div>
-    <p class="tile-key">✓ On track · ! Slightly behind · ✕ Behind</p>`;
+    <p class="tile-key">Tiles show progress towards each area's targets: ✓ complete, ! a due date has passed. The pill is the latest progress check by a supervisor or the programme director.</p>`;
   const head = whead({
     title: pd ? "Cohort" : "My fellows", colour: pd ? WC.year : AREA.procedures.colour, dark: pd,
-    kicker: `${ayLabel(ayStartFor(new Date()))} · ${list.length} fellow${list.length === 1 ? "" : "s"}`, big: String(onTrack), unit: `/${list.length} on track`,
-    sub: `${serious} serious flag${serious === 1 ? "" : "s"} · ${allFlags.length - serious} other${allFlags.length - serious === 1 ? "" : "s"} · <a href="#" data-act="nav" data-to="#/queue">${pendingAll} awaiting sign-off</a>`,
+    kicker: ayLabel(ayStartFor(new Date())), big: String(list.length), unit: ` fellow${list.length === 1 ? "" : "s"}`,
+    sub: `${esc(checks.line)} · ${allFlags.length} reminder${allFlags.length === 1 ? "" : "s"} · <a href="#" data-act="nav" data-to="#/queue">${pendingAll} awaiting sign-off</a>`,
     acts: [list.length ? act("cards", "Cards", `data-act="cohort-view" data-view="cards"`, { on: view === "cards" }) : null, list.length ? act("table", "Table", `data-act="cohort-view" data-view="table"`, { on: view === "table" }) : null,
       act("cal", "Rotations", navAttr("#/rota")), pd ? act("users", "People", navAttr("#/people")) : null]
   });
@@ -5970,23 +6013,32 @@ function viewCohort(list, { pd }) {
       : `<div class="fcards">${rows.map(fellowCard).join("")}</div>`;
     return `${pageHead}${list.length ? `${legendPills}${grouped}` : `<div class="card"><div class="empty">No fellows yet.</div></div>`}`;
   }
-  const thead = `<tr><th class="sticky">Fellow</th><th>Overall</th><th>Flags</th><th>Month</th>${cols.map((c) => `<th title="${esc(c.title)}"${c.area ? ` class="area-th" style="--area:${AREA[c.area].colour}"` : ""}>${c.area ? `<span>${esc(c.short)}</span>` : esc(c.short)}</th>`).join("")}</tr>`;
-  const body = rows.map(({ f, ev, flags }) => {
+  const thead = `<tr><th class="sticky">Fellow</th><th>Last check</th><th>Reminders</th><th>Month</th>${cols.map((c) => `<th title="${esc(c.title)}"${c.area ? ` class="area-th" style="--area:${AREA[c.area].colour}"` : ""}>${c.area ? `<span>${esc(c.short)}</span>` : esc(c.short)}</th>`).join("")}</tr>`;
+  const body = rows.map(({ f, ev, flags, check }) => {
     const crit = flags.filter((x) => x.sev === "critical").length;
     return `<tr class="click" data-act="nav" data-to="#/fellow/${esc(f.id)}">
       <td class="sticky" title="${esc((ev.win.track || {}).name || "")}"><div class="cohort-name">${esc(f.name)}</div></td>
-      <td>${statusChip(overallRating(ev.summary))}</td>
-      <td class="num">${flags.length ? `<span class="status s-${crit ? "critical" : "warning"}"><span class="dot">${crit ? "✕" : "!"}</span>${flags.length}</span>` : `<span class="muted">0</span>`}</td>
+      <td>${checkChip(check)}</td>
+      <td class="num">${flags.length ? `<span class="status s-${crit ? "warning" : "neutral"}"><span class="dot">${crit ? "!" : "·"}</span>${flags.length}</span>` : `<span class="muted">0</span>`}</td>
       <td class="num" style="text-align:center">${ev.win.started ? `${ev.win.monthNo}/${ev.win.months}` : "–"}</td>
       ${cols.map((c) => cohortCell(c, ev)).join("")}</tr>`;
   }).join("");
-  const legend = `<div class="legend" style="padding:10px 16px 12px">${["done", "behind", "wellbehind", "notdue"].map((k) => `<span>${statusChip(k === "done" ? "ontrack" : k)}</span>`).join("")}</div>`;
+  const legend = `<div class="legend" style="padding:10px 16px 12px"><span>Progress towards each area's targets</span>${["done", "overdue"].map((k) => `<span>${statusChip(k)}</span>`).join("")}</div>`;
   const grid = `<div class="card"><div class="card-head"><h2>Progress by area</h2></div>${legend}
     <div class="table-wrap cohort-wrap"><table class="tbl cohort">${list.length ? `<thead>${thead}</thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty">No fellows yet.</td></tr></tbody>`}</table></div></div>`;
   const flagRows = rows.filter((r) => r.flags.length).map((r) => `<div class="flag-group"><div class="flag-name">${esc(r.f.name)}</div><ul class="flag-list">${r.flags.map((x) =>
     `<li><a href="#" data-act="nav" data-to="${esc(x.to)}"><span class="status s-${SEV[x.sev][0]}"><span class="dot">${SEV[x.sev][1]}</span></span><span>${esc(x.text)}</span></a></li>`).join("")}</ul></div>`).join("");
-  const flagsCard = `<div class="card"><div class="card-head"><h2>Flags</h2><span class="muted">${allFlags.length}</span></div>${flagRows || `<div class="empty">No flags. Everyone is on track.</div>`}</div>`;
+  const flagsCard = `<div class="card"><div class="card-head"><h2>Reminders</h2><span class="muted">${allFlags.length}</span></div>${flagRows || `<div class="empty">No reminders.</div>`}</div>`;
   return `${pageHead}<div class="stack">${grid}${flagsCard}</div>`;
+}
+
+/* "7 on track, 2 with some concerns, 2 not checked yet": from the latest checks. */
+function checkCounts(rows) {
+  const n = (id) => rows.filter((r) => r.check && r.check.level.id === id).length;
+  const none = rows.filter((r) => !r.check).length;
+  const concerns = n("concerns") + n("support");
+  const parts = [n("ontrack") ? `${n("ontrack")} on track` : "", n("concerns") ? `${n("concerns")} with some concerns` : "", n("support") ? `${n("support")} needing support` : "", none ? `${none} not checked yet` : ""].filter(Boolean);
+  return { concerns, none, line: parts.join(", ") || "No checks yet" };
 }
 
 const P2_SUBMIT = {};
@@ -6479,7 +6531,7 @@ function viewTrainingSummary(u, self) {
     const unit = it.req.kind === "days" ? " days" : "";
     const prog = it.target > 0 ? `${fmtNum(it.count)} / ${it.target}${unit}` : `${fmtNum(it.count)}${unit}`;
     const notes = reqNotes(it).filter((n) => !/expected by now/.test(n));
-    return `<tr><td>${esc(it.req.label)}${notes.length ? `<div class="doc-dim">${esc(notes.join(" · "))}</div>` : ""}</td><td class="num nowrap">${prog}</td><td class="nowrap">${statusChip(it.rating)}</td></tr>`;
+    return `<tr><td>${esc(it.req.label)}${notes.length ? `<div class="doc-dim">${esc(notes.join(" · "))}</div>` : ""}</td><td class="num nowrap">${prog}</td><td class="nowrap">${it.rating === "progress" ? `<span class="doc-dim">In progress</span>` : statusChip(it.rating)}</td></tr>`;
   })))).join("");
   // Rotation blocks completed so far.
   const done = {};
@@ -6497,7 +6549,7 @@ function viewTrainingSummary(u, self) {
   const sheet = docSheet("Summary of training", `As at ${fmtDate(todayISO())}`, [
     ["Name", u.name], ["Training", trainingLabel(w, u.startDate)], ["Started", fmtDate(u.startDate)], ["Supervisors", supNames(u)],
     ["Curriculum topics covered", `${ev.cov.covered} of ${ev.cov.total}`],
-    ["CPD points", `${fmtNum(ev.cpd.points)} in ${cpdYearLabel(ev.cpd.year, S.cur)}`], ["Overall", RATING[overallRating(ev.summary)].label]
+    ["CPD points", `${fmtNum(ev.cpd.points)} in ${cpdYearLabel(ev.cpd.year, S.cur)}`], ["Latest progress check", (() => { const c = latestCheck(u.id); return c ? `${c.outcome || c.level.name} (${checkLine(c)})` : "None recorded yet"; })()]
   ], docSection("Logbook", glance) + groups + rota + exHTML + revHTML, docCover("Summary of training", u.name, `${trainingLabel(w, u.startDate)} · as at ${fmtDate(todayISO())}`));
   const head = whead({ title: "Summary of training", colour: WC.log, compact: true, back: fellowRoute(u, self, "log"), backLabel: "Back to logbook",
     acts: pdfActs(`Summary of training ${u.name}`) });
@@ -6568,9 +6620,9 @@ function staffFellowCard(f, ev, mine, due) {
   const chips = [];
   if (stuck) chips.push(`<span class="w-cpill warn">! ${stuck} over 2 weeks</span>`);
   const d = due.find((x) => x.f.id === f.id);
-  if (d) chips.push(d.it.missing.length ? `<span class="w-cpill bad">✕ ${esc(quarterName(ev.win, d.it.missing[0]).replace(/^Year \d, /, "").replace(/^quarter/, "Quarter"))} formative missing</span>` : `<span class="w-cpill">${esc(quarterName(ev.win, d.qNow).replace(/^Year \d, quarter /, "Q").replace(/^Quarter /, "Q"))} formative due ${esc(fmtShort(quarterLastDay(ev.win, d.qNow)))}</span>`);
+  if (d) chips.push(d.it.missing.length ? `<span class="w-cpill warn">! ${esc(quarterName(ev.win, d.it.missing[0]).replace(/^Year \d, /, "").replace(/^quarter/, "Quarter"))} formative missing</span>` : `<span class="w-cpill">${esc(quarterName(ev.win, d.qNow).replace(/^Year \d, quarter /, "Q").replace(/^Quarter /, "Q"))} formative due ${esc(fmtShort(quarterLastDay(ev.win, d.qNow)))}</span>`);
   const crit = flagsFor(f, ev).filter((x) => x.sev === "critical" && !/formative/i.test(x.text));
-  if (crit.length) chips.push(`<span class="w-cpill bad" title="${esc(crit[0].text)}">✕ ${esc(crit[0].text.replace(/ \((was )?due by [^)]*\)/, ""))}</span>`);
+  if (crit.length) chips.push(`<span class="w-cpill warn" title="${esc(crit[0].text)}">! ${esc(crit[0].text.replace(/ \((was )?due by [^)]*\)/, "").replace(/ was due by .*$/, ": due date passed"))}</span>`);
   if (crit.length > 1) chips.push(`<span class="w-cpill">+${crit.length - 1} more</span>`);
   if (!chips.length) chips.push(`<span class="w-cpill done">✓ Nothing waiting</span>`);
   const blk = ev.nowBlock ? rotaBlock(S.cur, ev.nowBlock.block).name : "";
@@ -6679,7 +6731,7 @@ function comingUp(list) {
   if ((S.cur.exams || []).length && !examDateFor(ay.getFullYear())) rows.push(`<button class="w-row" ${navAttr("#/settings")}><span class="w-tile" style="--c:${WC.alarm}">${icon("cal", 20)}</span><span class="w-row-m"><span class="w-row-t">Set the ${esc(ayLabel(ay))} exam date</span><span class="w-row-s">Portfolios lock for a week from the exam, and summatives fall due</span></span></button>`);
   quarters.filter((q) => q.past && !q.missing.length && q.done < q.total).forEach((q) => {
     const todo = list.filter(({ ev }) => { const it = ev.reqs.find((r) => r.req.kind === "quarterly"); const qi = quarterOf(ev.win, toISO(q.end)); return it && qi != null && !it.covered.has(qi); });
-    rows.push(`<button class="w-row" ${navAttr("#/cohort")}><span class="w-tile" style="--c:${AREA.assessments.colour}">Q${q.k + 1}</span><span class="w-row-m"><span class="w-row-t">Quarter ${q.k + 1} formatives: ${todo.length} still to do</span><span class="w-row-s">Due ${esc(fmtDate(toISO(q.end)))} · ${esc(todo.map(({ f }) => firstName(f.name.replace(/^Dr /, ""))).join(", "))}</span></span><span class="w-row-r">${statusChip("behind").replace("Slightly behind", "Late")}</span></button>`);
+    rows.push(`<button class="w-row" ${navAttr("#/cohort")}><span class="w-tile" style="--c:${AREA.assessments.colour}">Q${q.k + 1}</span><span class="w-row-m"><span class="w-row-t">Quarter ${q.k + 1} formatives: ${todo.length} still to do</span><span class="w-row-s">Due ${esc(fmtDate(toISO(q.end)))} · ${esc(todo.map(({ f }) => firstName(f.name.replace(/^Dr /, ""))).join(", "))}</span></span><span class="w-row-r">${statusChip("overdue")}</span></button>`);
   });
   quarters.filter((q) => q.past).forEach((q) => q.missing.forEach(({ f, ev, qi }) => rows.push(`<button class="w-row" ${navAttr(`#/fellow/${f.id}/assess`)}><span class="w-tile" style="--c:${WC.log}">!</span><span class="w-row-m"><span class="w-row-t">${esc(f.name.replace(/^Dr /, ""))}: ${esc(quarterName(ev.win, qi).replace(/^Year (\d), q/, "year $1 q"))} formative missing</span><span class="w-row-s">Supervisor: ${esc((f.supervisorIds || []).map(userName).join(", ") || "none")}</span></span><span class="w-row-r">${statusChip("overdue")}</span></button>`)));
   const next = quarters.find((q) => !q.past);
@@ -6717,10 +6769,10 @@ Sent from ${BRAND.name}`;
 }
 function viewPdHome() {
   const list = fellows().filter((f) => f.active !== false);
-  const rows = list.map((f) => { const ev = evalF(f); return { f, ev, flags: flagsFor(f, ev), overall: overallRating(ev.summary) }; });
+  const rows = list.map((f) => { const ev = evalF(f); return { f, ev, flags: flagsFor(f, ev), check: latestCheck(f.id) }; });
   const flags = rows.flatMap((r) => r.flags.map((x) => ({ ...x, f: r.f })));
-  const serious = flags.filter((x) => x.sev === "critical").length;
-  const onTrack = rows.filter((r) => r.overall === "ontrack").length;
+  const important = flags.filter((x) => x.sev === "critical" && !/formative/i.test(x.text)).length;
+  const checks = checkCounts(rows);
   const years = {};
   rows.forEach((r) => { const y = r.ev.win.started ? r.ev.win.year : 0; years[y] = (years[y] || 0) + 1; });
   const yearLine = Object.keys(years).sort().map((y) => `${Number(y) ? `Year ${y}` : "Not started"}: ${years[y]}`).join(" · ");
@@ -6732,7 +6784,7 @@ function viewPdHome() {
   const invites = S.invites.filter((i) => !joined.has(lower(i.email))).length;
   const sups = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length;
   const cards = [
-    { key: "cohort", title: "Cohort", colour: WC.year, dark: true, pill: serious ? `<span class="w-cpill bad">✕ ${serious} serious</span>` : flags.length ? `<span class="w-cpill warn">! ${flags.length} flags</span>` : `<span class="w-cpill done">✓ No flags</span>`, lsub: yearLine, big: `${onTrack}/${list.length}`, rsub: "fellows on track", to: "#/cohort" },
+    { key: "cohort", title: "Cohort", colour: WC.year, dark: true, pill: checks.concerns ? `<span class="w-cpill warn">! ${checks.concerns} with concerns</span>` : flags.length ? `<span class="w-cpill">${flags.length} reminder${flags.length === 1 ? "" : "s"}</span>` : `<span class="w-cpill done">✓ No reminders</span>`, lsub: yearLine, big: String(list.length), rsub: list.length === 1 ? "fellow" : "fellows", to: "#/cohort" },
     { key: "queue", title: "Sign-offs", colour: WC.log, pill: mineQ ? `<span class="w-cpill">${mineQ} for you</span>` : "", big: String(stuckN), rsub: "waiting over 2 weeks", to: "#/queue" },
     S.cur.rota ? { key: "rota", title: "Rotations", colour: WC.rota, pill: `<span class="w-cpill">${esc(ayLabel(ayStartFor(new Date())))}</span>`, big: gaps ? String(gaps) : "✓", rsub: gaps ? `fellow${gaps === 1 ? "" : "s"} with blocks to plan` : "every required block planned", to: "#/rota" } : null,
     { key: "people", title: "People", colour: WC.people, pill: invites ? `<span class="w-cpill">${invites} invited</span>` : "", big: String(S.users.filter((u) => u.active !== false).length), rsub: `${list.length} fellows · ${sups} supervisors`, to: "#/people" }
@@ -6741,7 +6793,11 @@ function viewPdHome() {
   const stuckHTML = stuck.length ? `<div class="w-list">${stuck.map((g) => `<div class="w-row stuck-row"><span class="w-tile plain">${esc(initials(userName(g.sid)))}</span><span class="w-row-m"><span class="w-row-t">${esc(userName(g.sid))}</span><span class="w-row-s">${esc([...g.fellows].join(", "))} · oldest ${g.oldest} days</span></span><span class="w-row-r"><span class="w-row-v num">${g.list.length}</span></span><button class="btn btn-sm" data-act="copy-reminder" data-signer="${esc(g.sid)}">${icon("copy", 16)}Reminder</button></div>`).join("")}</div>`
     : `<div class="w-list"><div class="w-empty">Nothing has waited over 2 weeks.</div></div>`;
   const sorted = flags.filter((x) => x.sev === "critical" && !/formative/i.test(x.text));
-  const attention = sorted.length ? wSection("Needs attention", `${serious} serious`, `<div class="w-list">${sorted.slice(0, 5).map((x) => `<button class="w-row" ${navAttr(x.to)}><span class="w-tile" style="--c:#EF5A4C" aria-hidden="true">✕</span><span class="w-row-m"><span class="w-row-t">${esc(x.text)}</span><span class="w-row-s">${esc(x.f.name)}</span></span></button>`).join("")}${sorted.length > 5 || flags.length > sorted.length ? `<button class="w-more" ${navAttr("#/cohort")}>All flags on the cohort page</button>` : ""}</div>`) : "";
+  // People a supervisor or the programme director has raised a concern about, then the reminders worth a conversation.
+  const raised = rows.filter((r) => r.check && r.check.level.id !== "ontrack").sort((a, b) => (a.check.level.id === "support" ? 0 : 1) - (b.check.level.id === "support" ? 0 : 1));
+  const raisedRows = raised.map((r) => `<button class="w-row" ${navAttr(r.check.to)}><span class="w-tile" style="--c:${WC.alarm}" aria-hidden="true">!</span><span class="w-row-m"><span class="w-row-t">${esc(r.f.name)}: ${esc(r.check.level.name.toLowerCase())}</span><span class="w-row-s">${esc(checkLine(r.check))}</span></span></button>`);
+  const factRows = sorted.slice(0, Math.max(0, 6 - raisedRows.length)).map((x) => `<button class="w-row" ${navAttr(x.to)}><span class="w-tile" style="--c:${WC.alarm}" aria-hidden="true">!</span><span class="w-row-m"><span class="w-row-t">${esc(x.text)}</span><span class="w-row-s">${esc(x.f.name)}</span></span></button>`);
+  const attention = raisedRows.length || factRows.length ? wSection("Worth a conversation", `${raised.length + important}`, `<div class="w-list">${raisedRows.join("")}${factRows.join("")}${sorted.length > factRows.length || flags.length > sorted.length ? `<button class="w-more" ${navAttr("#/cohort")}>All reminders on the cohort page</button>` : ""}</div>`) : "";
   const side = `${wSection("The year ahead", ayLabel(ayStartFor(new Date())), yearAhead(rows))}${up.length ? wSection("Coming up", "", `<div class="w-list">${up.join("")}</div>`) : ""}${wSection("Stuck sign-offs", "waiting over 2 weeks, by supervisor", stuckHTML)}${attention}`;
   return `${homeTop(null, true)}<div class="w-homegrid wide-side"><div class="w-notes"></div><div class="w-stack">${cards.map(wcard).join("")}</div><div class="w-side">${side}</div></div>`;
 }
@@ -8103,27 +8159,24 @@ const soLabels = (et) => ({ ...SO_DEFAULT, ...((et && et.signoffLabels) || {}) }
 /* "Sent to Dr Kamau for sign-off", "Sent to you for approval": the noun comes from the type's pending label. */
 const sentTo = (signerId, L) => `Sent to ${signerId === (S.me && S.me.id) ? "you" : userName(signerId)} for ${String(L.pending || "Awaiting sign-off").replace(/^Awaiting\s+/i, "")}`;
 const statusPill = (s, et) => `<span class="pill p-${s}">${esc(s === "logged" ? STATUS_LABEL.logged : soLabels(et)[s] || STATUS_LABEL[s] || s)}</span>`;
-function meter(count, pending, target, expected, label) {
+/* A progress bar: done, and waiting for sign-off. No "expected by now" mark: progress, not pace. */
+function meter(count, pending, target, _expected, label) {
   if (!target) return "";
   const w = pct(count, target);
   const pw = Math.min(100 - w, pct(pending, target));
-  const ex = expected != null ? pct(expected, target) : null;
-  const aria = `${fmtNum(count)} of ${target}${pending ? `, ${pending} awaiting sign-off` : ""}${expected != null ? `, about ${fmtNum(expected)} expected by now` : ""}`;
+  const aria = `${fmtNum(count)} of ${target}${pending ? `, ${pending} awaiting sign-off` : ""}`;
   return `<div class="meter" role="img" aria-label="${esc(label)}: ${esc(aria)}" title="${esc(aria)}">
     <div class="fill" style="width:${w}%"></div>
     ${pw > 0 ? `<div class="fill pending" style="left:${w}%;width:${pw}%"></div>` : ""}
-    ${ex != null && ex > 0 && ex < 100 ? `<div class="expected" style="left:calc(${ex}% - 1.5px)"></div>` : ""}
   </div>`;
 }
-/* The note under a requirement: what is waiting, when it is due, or how many are expected by now. */
+/* The note under a requirement: what is waiting, or when it is due. */
 function reqNotes(it) {
   const unit = it.req.kind === "days" ? " days" : "";
-  const showMeter = it.target && it.target > 0;
   const notes = [];
   if (it.pending) notes.push(it.req.kind === "assess" ? `${it.pending} requested` : it.req.kind === "msf" ? `${it.pending} in progress` : `${it.pending}${unit} awaiting sign-off`);
   if (it.dueDate && it.req.kind !== "exam" && it.rating !== "done") notes.push(`due by ${fmtDate(it.dueDate)}`);
   if (it.note) { notes.length = 0; notes.push(it.note); }
-  else if (it.expected != null && showMeter && !it.req.dueMonth && !it.req.optional && it.rating !== "done" && !["quarterly", "exam", "rota"].includes(it.req.kind)) notes.push(`about ${Math.round(it.expected)} expected by now`);
   return notes;
 }
 function reqRow(it) {
@@ -8133,7 +8186,7 @@ function reqRow(it) {
   const notes = reqNotes(it);
   return `<li class="req">
     <div class="req-top"><span class="req-name">${esc(it.req.label)}</span><span class="req-count num">${count}</span></div>
-    <div class="req-bottom">${showMeter ? meter(it.count, it.pending, it.target, it.req.optional ? null : it.expected, it.req.label) : `<div style="flex:1"></div>`}${statusChip(it.rating)}</div>
+    <div class="req-bottom">${showMeter ? meter(it.count, it.pending, it.target, null, it.req.label) : `<div style="flex:1"></div>`}${it.rating === "progress" ? "" : statusChip(it.rating)}</div>
     ${notes.length ? `<div class="req-note">${esc(notes.join(" · "))}</div>` : ""}
   </li>`;
 }
@@ -8172,9 +8225,11 @@ function wReqRow(it, colour, to) {
   const right = has
     ? `<span class="w-row-v num">${fmtNum(it.count)} <span class="of">/ ${it.target}${unit}</span></span><small>${done ? "Complete" : `${fmtNum(left)}${unit} to go`}</small>`
     : it.rating === "tracked" || (it.req.optional && it.count) ? `<span class="w-row-v num">${fmtNum(it.count)}${unit}</span><small>logged</small>`
-    : `<span class="w-row-v">${done ? "Done" : it.rating === "overdue" ? "Overdue" : it.req.optional ? "Optional" : "To do"}</span>`;
+    : `<span class="w-row-v">${done ? "Done" : it.rating === "overdue" ? "Past due" : it.req.optional ? "Optional" : "To do"}</span>`;
   const notes = reqNotes(it);
-  const inner = `${ringSVG(it.count, it.pending, has ? it.target : 1, colour, done || (!has && it.count > 0))}<span class="w-row-m"><span class="w-row-t">${esc(it.req.label)}</span><span class="w-row-s">${statusChip(it.rating)}${notes.length ? ` · ${esc(notes.join(" · "))}` : ""}</span></span><span class="w-row-r">${right}</span>`;
+  const chip = it.rating === "progress" ? "" : statusChip(it.rating);
+  const sub = [chip, esc(notes.join(" · "))].filter(Boolean).join(" · ");
+  const inner = `${ringSVG(it.count, it.pending, has ? it.target : 1, colour, done || (!has && it.count > 0))}<span class="w-row-m"><span class="w-row-t">${esc(it.req.label)}</span>${sub ? `<span class="w-row-s">${sub}</span>` : ""}</span><span class="w-row-r">${right}</span>`;
   return to ? `<button class="w-row" ${navAttr(to)}>${inner}</button>` : `<div class="w-row">${inner}</div>`;
 }
 
@@ -8203,19 +8258,20 @@ function sumProgress(items) {
   const target = withT.reduce((s, i) => s + i.target, 0);
   const done = withT.reduce((s, i) => s + Math.min(i.count, i.target), 0);
   const pending = withT.reduce((s, i) => s + Math.min(i.pending || 0, Math.max(0, i.target - i.count)), 0);
-  const expected = withT.reduce((s, i) => s + (i.expected != null ? Math.min(i.expected, i.target) : 0), 0);
-  return { done, target, pending, expected };
+  return { done, target, pending };
 }
-const BEHIND_ORDER = { overdue: 0, wellbehind: 1, behind: 2 };
 const pctText = (p) => (p && p.target ? `${Math.round((100 * p.done) / p.target)}` : "0");
-/* A status pill for a wallet card: only shown when something needs attention. */
-function ratingPill(rating, okText) {
-  const r = RATING[rating];
-  if (!r) return "";
-  if (r.tone === "critical") return `<span class="w-cpill bad">${r.icon} ${esc(r.label)}</span>`;
-  if (r.tone === "warning") return `<span class="w-cpill warn">${r.icon} ${esc(r.label)}</span>`;
-  if (okText && r.tone === "good") return `<span class="w-cpill">${r.icon} ${esc(okText === true ? r.label : okText)}</span>`;
+/* A pill for a wallet card: only for a fact worth seeing (a due date passed), or "Complete". */
+function ratingPill(rating) {
+  if (rating === "done") return `<span class="w-cpill done">✓ Complete</span>`;
+  if (rating === "overdue" || rating === "below") return `<span class="w-cpill warn">! ${esc(RATING[rating].label)}</span>`;
   return "";
+}
+/* The latest progress check as a wallet pill: a person's judgement, not a formula. */
+function checkPill(c) {
+  if (!c) return "";
+  const cls = c.level.id === "ontrack" ? "" : " warn";
+  return `<span class="w-cpill${cls}" title="${esc(checkLine(c))}">${c.level.icon} ${esc(c.level.name)}</span>`;
 }
 /* Where each requirement group lives. */
 const GROUP_HOME = { procedures: "area/procedures", assessments: "assess", exams: "assess", courses: "assess", academic: "area/academic", teaching: "area/academic", cpd: "cpd", projects: "projects", documents: "documents", rotations: "rotations" };
@@ -8269,11 +8325,10 @@ function fellowCards(u, ev, self) {
   const cards = [];
   // 1. The training year, counting down to the end-of-year summative.
   const sm = nextSummative(u);
-  const overall = overallRating(ev.summary);
-  const alarm = sm && sm.days <= 45 && ["behind", "wellbehind"].includes(overall);
+  const check = latestCheck(u.id);
   cards.push({
-    key: "year", title: !w.started ? "Not started" : w.finished ? "Finished" : w.years > 1 ? `Year ${w.year}` : "Training", colour: alarm ? WC.alarm : WC.year, dark: !alarm,
-    pill: ratingPill(overall, true), lsub: w.started && !w.finished ? `Month ${w.monthNo} of ${w.months}` : "",
+    key: "year", title: !w.started ? "Not started" : w.finished ? "Finished" : w.years > 1 ? `Year ${w.year}` : "Training", colour: WC.year, dark: true,
+    pill: checkPill(check), lsub: w.started && !w.finished ? `Month ${w.monthNo} of ${w.months}` : "",
     big: sm ? (sm.days === 0 ? "Today" : `${sm.days} day${sm.days === 1 ? "" : "s"}`) : "Done", rsub: sm ? (sm.days < 0 ? `${sm.p.name} was due ${fmtDate(sm.due.date)}` : `to the ${sm.p.name.replace(/^End of /, "end of ").replace(/ summative assessment$/, " summative")}`) : "All summatives recorded",
     to: to("reviews")
   });
@@ -8308,7 +8363,7 @@ function fellowCards(u, ev, self) {
     const main = reqd[0] || pg.items[0];
     const ms = projectMilestones(main.req.project, ev.entries, w);
     const late = ms.find((m) => m.state === "overdue"), ret = ms.find((m) => m.state === "returned"), wait = ms.filter((m) => m.state === "pending").length;
-    const pill = late ? `<span class="w-cpill bad">✕ Overdue</span>` : ret ? `<span class="w-cpill bad">Returned</span>` : wait ? `<span class="w-cpill">${wait} waiting</span>` : "";
+    const pill = late ? `<span class="w-cpill warn">! Past due</span>` : ret ? `<span class="w-cpill bad">Returned</span>` : wait ? `<span class="w-cpill">${wait} waiting</span>` : "";
     cards.push({ key: "projects", title: main.req.project.short || "Research and QI", colour: AREA.projects.colour, pill, big: `${main.count}/${main.target}`, rsub: "milestones signed off", to: to("projects") });
   }
   // 7. Logbook
@@ -8327,10 +8382,10 @@ function quickLogCard(u) {
     <div class="w-qgrid"><div class="w-qcol"><label class="w-qlabel" for="w-qtype">I did a</label><select id="w-qtype" class="w-sel" data-quick>${types.map((t) => `<option value="${esc(t.id)}" ${t.id === pick ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div></div>
     <button class="w-go" data-act="quick-go">Log entry</button></div>`;
 }
-/* Requirements still open, worst first. */
+/* Requirements still open: dates that have passed first, then what's left, least done first. */
 function openItems(ev) {
-  const sev = { overdue: 0, wellbehind: 1, behind: 2, ontrack: 3, notdue: 4, tracked: 5 };
-  const inMotion = (it) => it.target > 0 && it.count + (it.pending || 0) >= it.target && !BEHIND_ORDER.hasOwnProperty(it.rating);
+  const sev = { overdue: 0, below: 0, progress: 1, notdue: 2, tracked: 3 };
+  const inMotion = (it) => it.target > 0 && it.count + (it.pending || 0) >= it.target && it.rating !== "overdue";
   return ev.reqs.filter((it) => !it.req.optional && it.rating !== "done" && !["optional"].includes(it.rating) && (it.target > 0 || it.rating === "overdue" || it.rating === "notdue"))
     .sort((a, b) => inMotion(a) - inMotion(b) || (sev[a.rating] ?? 6) - (sev[b.rating] ?? 6) || ((a.target ? a.count / a.target : 0) - (b.target ? b.count / b.target : 0)));
 }
@@ -8392,7 +8447,7 @@ function viewArea(u, key, self) {
     key === "procedures" ? act("map", "Curriculum", navAttr(to("curriculum"))) : null
   ];
   const head = whead({
-    title: cfg.title, colour, kicker: kick, big: pctText(p), unit: "%", sub: `${statusChip(a.rating)} · ${esc(sub)}`,
+    title: cfg.title, colour, kicker: kick, big: pctText(p), unit: "%", sub: `${a.rating === "progress" ? "" : `${statusChip(a.rating)} · `}${esc(sub)}`,
     tab: self ? { label: `Log ${cfg.types[0] === "procedure" ? "a procedure" : "a session"}`, right: `${cfg.types.length} types`, attrs: navAttr(`#/log/new/${cfg.types[0]}`) } : null,
     acts
   });
@@ -8401,7 +8456,7 @@ function viewArea(u, key, self) {
     if (!g) return "";
     return wSection(g.label, `${g.items.filter((i) => i.rating === "done").length} of ${g.items.length} complete`, `<div class="w-list">${g.items.map((it) => wReqRow(it, colour)).join("")}</div>`);
   }).join("");
-  const cov = key === "procedures" ? wSection("Curriculum coverage", "", `<div class="w-list"><button class="w-row" ${navAttr(to("curriculum"))}>${ringSVG(ev.cov.covered, 0, ev.cov.total, colour)}<span class="w-row-m"><span class="w-row-t">Topic areas with a logged case</span><span class="w-row-s">${statusChip(ev.cov.rating)}</span></span><span class="w-row-r"><span class="w-row-v num">${ev.cov.covered} <span class="of">/ ${ev.cov.total}</span></span><small>Open the map</small></span></button></div>`) : "";
+  const cov = key === "procedures" ? wSection("Curriculum coverage", "", `<div class="w-list"><button class="w-row" ${navAttr(to("curriculum"))}>${ringSVG(ev.cov.covered, 0, ev.cov.total, colour)}<span class="w-row-m"><span class="w-row-t">Topic areas with a logged case</span>${ev.cov.rating === "done" ? `<span class="w-row-s">${statusChip("done")}</span>` : ""}</span><span class="w-row-r"><span class="w-row-v num">${ev.cov.covered} <span class="of">/ ${ev.cov.total}</span></span><small>Open the map</small></span></button></div>`) : "";
   const recent = S.entries.filter((e) => e.fellowId === u.id && cfg.types.includes(e.type)).sort(sortByDateDesc).slice(0, 6);
   const rec = wSection("Recent", "", `<div class="w-list">${recent.length ? recent.map((e) => wEntryRow(e)).join("") : `<div class="w-empty">Nothing logged yet.</div>`}</div>`);
   return `${head}<div class="w-area">${groupsHTML}${cov}${rec}</div>`;
@@ -8583,10 +8638,10 @@ function viewCPD(u, self) {
   });
   const chips = `<div class="chips">${years.map((yy) => `<button class="chip ${yy === y ? "on" : ""}" data-act="cpd-year" data-year="${yy}">${esc(cpdYearLabel(yy, S.cur))}</button>`).join("")}</div>`;
   const pointsCard = !c.target ? ""
-    : `<div class="card"><div class="card-head"><h2>Points in ${esc(yl)}</h2>${statusChip(c.rating)}</div>
+    : `<div class="card"><div class="card-head"><h2>Points in ${esc(yl)}</h2>${c.rating === "progress" ? "" : statusChip(c.rating)}</div>
     <ul class="req-list"><li class="req"><div class="req-top"><span class="req-name">${esc(S.cur.programme.regulator || "Regulator")} annual requirement</span><span class="req-count num">${fmtNum(c.points)} <span class="of">/ ${c.target} points</span></span></div>
-    <div class="req-bottom">${meter(c.points, 0, c.target, isCurrent ? c.expected : null, "CPD points")}</div>
-    ${isCurrent && c.points < c.target ? `<div class="req-note">About ${Math.round(c.expected)} points expected by now</div>` : ""}</li></ul></div>`;
+    <div class="req-bottom">${meter(c.points, 0, c.target, null, "CPD points")}</div>
+    ${isCurrent && c.points < c.target ? `<div class="req-note">${fmtNum(c.target - c.points)} points to go by the end of ${esc(yl)}</div>` : ""}</li></ul></div>`;
   const reqCard = cpdGroup ? wSection(cpdGroup.label, "whole fellowship", `<div class="w-list">${cpdGroup.items.map((it) => wReqRow(it, AREA.cpd.colour)).join("")}</div>`) : "";
   const list = c.list.slice().sort(sortByDateDesc);
   const listCard = wSection(`Activities in ${yl}`, `${list.length}`, `<div class="card">${list.length ? `<ul class="list">${list.map((e) => entryRow(e)).join("")}</ul>` : `<div class="empty">No CPD logged for ${esc(yl)}.</div>`}</div>`);
@@ -8641,14 +8696,6 @@ function viewQueue() {
     <div class="stack">${extra}<div><div class="card"><div class="card-head"><h2>Logbook sign-offs</h2><span class="muted">${list.length}</span></div>${list.length ? `<ul class="list">${list.map((e) => entryRow(e, { showFellow: true, hideStatus: true })).join("")}</ul>` : `<div class="empty">Nothing waiting.</div>`}</div></div></div>`;
 }
 
-/* Overall rating for a fellow: a quarter or more of measures behind is
-   "Behind"; a quarter or more at least slightly behind is "Slightly behind". */
-function overallRating(s) {
-  if (!s.total) return "notdue";
-  if (s.wellBehind / s.total >= 0.25) return "wellbehind";
-  if ((s.wellBehind + s.behind) / s.total >= 0.25) return "behind";
-  return "ontrack";
-}
 
 /* ---------- People (PD) ---------- */
 function viewPeople() {
