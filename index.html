@@ -1047,6 +1047,86 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 .dl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 620px) { .dl-row { grid-template-columns: 1fr; } }
 
+/* ---------- Welcome tour: Night colours, like the sign-in ---------- */
+/* The backdrop stays solid; each screen's content fades in (the page redraws on every step). */
+.tour { position: fixed; inset: 0; z-index: 70; background: #141414; color: #F4F3EE; overflow-y: auto; }
+.tour-art, .tour-txt { animation: tourIn 0.28s ease-out; }
+@keyframes tourIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tour-in { max-width: 480px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: calc(18px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+.tour-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.tour-link { all: unset; cursor: pointer; color: #B9B5AC; font: 700 15px var(--font); padding: 10px 4px; }
+.tour-link:hover { color: #F4F3EE; }
+.tour-link:focus-visible, .tour-go:focus-visible { outline: 3px solid #F4B683; outline-offset: 3px; border-radius: 10px; }
+.tour-art { flex: 1; display: grid; place-items: center; min-height: 260px; padding: 18px 0; }
+.tour-txt h2 { font-size: 34px; line-height: 1.02; letter-spacing: -0.045em; font-weight: 900; margin: 0 0 12px; color: #F4F3EE; }
+.tour-txt p { font-size: 17.5px; line-height: 1.45; color: #C9C5BC; margin: 0; font-weight: 500; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 30px; }
+.tour-dots { display: flex; gap: 7px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 999px; background: #3C3A37; transition: width 0.2s; }
+.tour-dots i.on { width: 24px; background: #F4B683; }
+.tour-go { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 26px; border-radius: 999px; background: #F4B683; color: #1E1E1E; font: 800 17px var(--font); }
+.tour-go:hover { background: #F7C49A; }
+/* pictures */
+.tr-mark svg { display: block; }
+.tr-stack { width: 270px; }
+.tr-wcard { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 2px 10px; background: var(--c); color: #1E1E1E; border: 2px solid #0A0A0A; border-radius: 22px; padding: 14px 16px 34px; margin-top: -22px; box-shadow: 0 -10px 22px -18px rgba(0, 0, 0, 0.8); }
+.tr-wcard:first-child { margin-top: 0; }
+.tr-wcard:last-child { padding-bottom: 14px; }
+.tr-wcard.dark { color: #F4F3EE; border-color: #4A4743; }
+.tr-wcard b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.tr-big { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; text-align: right; }
+.tr-wcard small { grid-column: 2; font-size: 12.5px; font-weight: 500; text-align: right; }
+.tr-next { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 0 18px; height: 50px; border-radius: 999px; background: #F4B683; color: #1E1E1E; font-weight: 800; font-size: 16px; }
+.tr-quick { width: 260px; background: #D3F69C; color: #1E1E1E; border: 2px solid #0A0A0A; border-radius: 24px; padding: 16px; }
+.tr-qh { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px; }
+.tr-ql { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+.tr-sel { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.6); border: 2px solid #1E1E1E; font-weight: 700; }
+.tr-go { margin-top: 12px; height: 46px; display: grid; place-items: center; border-radius: 999px; background: #1E1E1E; color: #F4F3EE; font-weight: 800; }
+.tr-inbox, .tr-set { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.tr-circ { position: relative; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: #1C1C1B; border: 2px solid #4A4743; color: #F4F3EE; }
+.tr-circ i { position: absolute; top: -2px; right: -2px; min-width: 28px; height: 28px; box-sizing: border-box; padding: 0 7px; border-radius: 999px; background: #EF5A4C; color: #1E1E1E; font: 800 15px/24px var(--font); font-style: normal; text-align: center; border: 2px solid #141414; }
+.tr-rows { width: 270px; background: #1C1C1B; border-radius: 20px; padding: 4px 14px; }
+.tr-rows span { display: flex; align-items: center; gap: 12px; padding: 11px 0; font-weight: 600; font-size: 15px; border-bottom: 1px solid #2F2F2C; }
+.tr-rows span:last-child { border-bottom: 0; }
+.tr-rows em { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--c); color: #1E1E1E; display: grid; place-items: center; }
+.tr-check { width: 290px; background: #1C1C1B; border-radius: 22px; padding: 16px; }
+.tr-check > span { display: block; font-weight: 700; margin-bottom: 10px; }
+.tr-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tr-seg b { display: grid; place-items: center; text-align: center; min-height: 52px; padding: 4px; border-radius: 14px; border: 2px solid #3C3A37; font-size: 13.5px; line-height: 1.2; }
+.tr-seg b.on { background: #F4B683; border-color: #F4B683; color: #1E1E1E; }
+.tr-cohort { width: 290px; background: #F4F3EE; color: #1E1E1E; border-radius: 22px; padding: 14px; }
+.tr-ch { display: flex; align-items: center; gap: 9px; }
+.tr-ch b { flex: 1; font-size: 15px; }
+.tr-av { width: 32px; height: 32px; border-radius: 50%; background: #1E1E1E; color: #F4F3EE; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+.tr-ch em { font-style: normal; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: #D3F69C; border: 1.5px solid #1E1E1E; }
+.tr-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.tr-tiles span { background: var(--c); border: 1.5px solid #1E1E1E; border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 11px; font-weight: 600; }
+.tr-tiles b { display: block; font-size: 14px; font-weight: 800; }
+.tr-rota { display: grid; grid-template-columns: repeat(3, 88px); gap: 8px; }
+.tr-rota span { display: block; padding: 10px; border-radius: 14px; background: #A9C6F2; color: #1E1E1E; font-weight: 800; font-size: 14px; border: 2px solid #0A0A0A; }
+.tr-rota span.alt { background: #F2C1D9; }
+.tr-rota small { display: block; font-weight: 600; font-size: 11.5px; opacity: 0.75; }
+.tr-app { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tr-icon { width: 104px; height: 104px; border-radius: 26px; background: #1E1E1E; border: 2px solid #3C3A37; display: grid; place-items: center; }
+.tr-app small { font-weight: 700; color: #C9C5BC; }
+@media (prefers-reduced-motion: reduce) { .tour-art, .tour-txt { animation: none; } }
+@media print { .tour { display: none !important; } }
+/* the home page map */
+.tr-map { width: 250px; background: #F4F3EE; border-radius: 26px; padding: 12px 12px 14px; color: #1E1E1E; box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.9); }
+.tr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tr-me { width: 30px; height: 30px; border-radius: 50%; background: #1E1E1E; color: #F4F3EE; display: grid; place-items: center; font: 800 11px var(--font); margin-right: auto; }
+.tr-ic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tr-ic i { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #CFCABE; background: #FFFFFF; display: grid; place-items: center; }
+.tr-ic small { font: 700 10px var(--font); }
+.tr-strips { display: flex; flex-direction: column; }
+.tr-strip { display: block; background: var(--c); border: 1.5px solid #1E1E1E; border-radius: 14px; padding: 7px 12px 16px; margin-top: -10px; font: 800 13.5px var(--font); letter-spacing: -0.02em; box-shadow: 0 -6px 12px -10px rgba(0, 0, 0, 0.6); }
+.tr-strip:first-child { margin-top: 0; }
+.tr-strip:last-child { padding-bottom: 8px; }
+.tr-strip.dark { color: #F4F3EE; }
+.tr-strip.quick { background: #D3F69C; margin-top: 8px; padding: 8px 12px; text-align: center; }
+.tr-install { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; height: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid #F4B683; color: #F4B683; font: 800 16px var(--font); }
+.tr-install:focus-visible { outline: 3px solid #F4B683; outline-offset: 3px; }
+
 </style>
 </head>
 <body class="on-splash">
@@ -3343,7 +3423,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.17.0 (projects at your own pace)";
+const APP_VERSION = "0.18.2 (welcome tour wording)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -7866,6 +7946,169 @@ const INBOX_ACTIONS = {
   }
 };
 
+/* ---------- Welcome tour ----------
+   A few short screens the first time someone signs in, different for fellows,
+   supervisors and the programme director. Remembered on each device; it can be
+   replayed from the account sheet. "?notour" in the address turns it off. */
+const NO_TOUR = /[?&]notour\b/.test(location.search);
+const tourKey = () => `neo-tour-seen:${S.me ? S.me.id : ""}`;
+function tourSeen() { try { return !!safeStorage().getItem(tourKey()); } catch (e) { return true; } }
+function setTourSeen() { try { safeStorage().setItem(tourKey(), nowIso()); } catch (e) { /* ignore */ } }
+const isInstalled = () => { try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
+/* Android Chrome, Samsung Internet and Edge offer their own install prompt: keep it for the tour's Install button. */
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; if (S.tour) render(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; });
+/* Which phone or computer, and which browser, so the steps match what's on screen. */
+function deviceInfo() {
+  const ua = navigator.userAgent || "";
+  const ios = isIOS();
+  const android = /Android/i.test(ua);
+  const browser = /SamsungBrowser/i.test(ua) ? "Samsung Internet" : /EdgiOS|EdgA|Edg\//i.test(ua) ? "Edge" : /CriOS/i.test(ua) ? "Chrome"
+    : /FxiOS|Firefox/i.test(ua) ? "Firefox" : /OPR|Opera|OPiOS/i.test(ua) ? "Opera" : /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : "your browser";
+  return { ios, android, phone: ios || android || /Mobi/i.test(ua), browser };
+}
+/* The steps to add Kangaroo to the home screen, for this phone and browser. Null where there's no way to. */
+function installSteps() {
+  const d = deviceInfo();
+  if (installPrompt) return { text: d.phone ? "Add it to your home screen. It opens like an app and works offline." : "Install it on this computer. It opens in its own window and works offline.", button: true };
+  if (d.ios) return { text: d.browser === "Safari" ? "Tap Share, then Add to Home Screen. It opens like an app and works offline." : `In ${d.browser}, tap Share, then Add to Home Screen. It opens like an app and works offline.` };
+  if (d.android) {
+    if (d.browser === "Samsung Internet") return { text: "Tap the menu (☰), then Add page to, then Home screen. It opens like an app and works offline." };
+    return { text: `In ${d.browser}, tap the menu (⋮), then Add to Home screen or Install app. It opens like an app and works offline.` };
+  }
+  if (!d.phone && d.browser === "Safari") return { text: "In Safari, choose File, then Add to Dock. It opens in its own window and works offline." };
+  if (!d.phone && ["Chrome", "Edge"].includes(d.browser)) return { text: `In ${d.browser}, click the install icon at the right of the address bar. It opens in its own window and works offline.` };
+  return null;
+}
+
+/* ---------- small pictures for each screen, built from the app's own pieces ---------- */
+const trCard = (title, colour, big, sub, dark) => `<div class="tr-wcard${dark ? " dark" : ""}" style="--c:${colour}"><b>${esc(title)}</b><span class="tr-big">${esc(big)}</span><small>${esc(sub)}</small></div>`;
+function trHomeMap() {
+  const me = S.me;
+  const strip = (label, colour, dark) => `<span class="tr-strip${dark ? " dark" : ""}" style="--c:${colour}">${esc(label)}</span>`;
+  let strips;
+  if (me.role === "fellow") strips = [strip("Your year", "#1E1E1E", true), strip("Procedures", AREA.procedures.colour), strip("Assessments", AREA.assessments.colour), strip("Academic", AREA.academic.colour), strip("CPD", AREA.cpd.colour), strip("QI project", AREA.projects.colour), strip("Logbook", "#EE9F98"), `<span class="tr-strip quick">Quick log</span>`];
+  else if (me.role === "supervisor") {
+    const names = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id)).map((f) => f.name.replace(/^Dr\.? /, "")).slice(0, 4);
+    strips = [strip("Sign-offs", "#1E1E1E", true), ...(names.length ? names : ["Your fellows"]).map((n) => strip(n, "#FFFFFF"))];
+  } else strips = [strip("Cohort", "#1E1E1E", true), strip("Sign-offs", "#EE9F98"), strip("Rotations", WC.rota), strip("People", "#E2DED2")];
+  return `<div class="tr-map"><div class="tr-bar"><span class="tr-me">${esc(initials(me.name))}</span><span class="tr-ic"><i>${icon("inbox", 18)}</i><small>Inbox</small></span><span class="tr-ic"><i>${icon("sliders", 18)}</i><small>Settings</small></span></div><div class="tr-strips">${strips.join("")}</div></div>`;
+}
+const TR_ART = {
+  welcome: () => `<div class="tr-mark">${kMark(120, false, true)}</div>`,
+  home: () => trHomeMap(),
+  quicklog: () => `<div class="tr-quick"><div class="tr-qh">Quick log</div><div class="tr-ql">I did a</div><div class="tr-sel">Procedure<span aria-hidden="true">⌄</span></div><div class="tr-go">Log entry</div></div>`,
+  progress: () => `<div class="tr-stack">${trCard("Procedures", AREA.procedures.colour, "40%", "55 of 137")}${trCard("Assessments", AREA.assessments.colour, "33%", "4 of 12")}${trCard("Academic", AREA.academic.colour, "44%", "258 of 584")}</div>`,
+  inbox: (n) => {
+    const rows = {
+      fellow: [["#EE9F98", "return", "Returned: chest drain"], [WC.rota, "cal", "Your rotation plan changed"]],
+      supervisor: [["#1E1E1E", "inbox", "12 sign-offs waiting"], [AREA.assessments.colour, "edit", "Brian added a reflection"]],
+      pd: [["#1E1E1E", "inbox", "1 waiting for you"], [AREA.assessments.colour, "star", "Ruth added a self-review"]]
+    }[S.me.role] || [];
+    return `<div class="tr-inbox"><span class="tr-circ">${icon("inbox", 30)}<i>${n}</i></span><div class="tr-rows">${rows.map(([c, ic, t]) => `<span><em style="--c:${c}${c === "#1E1E1E" ? ";color:#F4F3EE;border:1.5px solid #4A4743" : ""}">${icon(ic, 16)}</em>${esc(t)}</span>`).join("")}</div></div>`;
+  },
+  signoffs: () => `<div class="tr-stack">${trCard("Sign-offs", "#1E1E1E", "12", "waiting for you", true)}<div class="tr-next">Review next ${icon("arrow", 18)}</div></div>`,
+  check: () => `<div class="tr-check"><span>Overall progress in training</span><div class="tr-seg">${PROGRESS_LEVELS.map((l, i) => `<b class="${i === 0 ? "on" : ""}">${esc(l.name)}</b>`).join("")}</div></div>`,
+  cohort: () => `<div class="tr-cohort"><div class="tr-ch"><span class="tr-av">FN</span><b>Dr Faith Njeri</b><em>✓ On track</em></div><div class="tr-tiles">${[["procedures", "40%"], ["assessments", "33%"], ["academic", "44%"], ["projects", "4/9"]].map(([a, n]) => `<span style="--c:${AREA[a].colour}"><b>${n}</b>${esc(AREA[a].short)}</span>`).join("")}</div></div>`,
+  people: () => `<div class="tr-rota">${["NICU", "NICU", "Research", "NICU", "Radiology", "NICU"].map((b, i) => `<span class="${b === "NICU" ? "" : "alt"}"><small>${["Sep", "Oct", "Nov", "Dec", "Jan", "Feb"][i]}</small>${esc(b)}</span>`).join("")}</div>`,
+  settings: () => `<div class="tr-set"><span class="tr-circ">${icon("sliders", 30)}</span><div class="tr-rows"><span><em style="--c:${WC.alarm}">${icon("cal", 16)}</em>Exam dates</span><span><em style="--c:${AREA.projects.colour}">${icon("flask", 16)}</em>Project deadline</span><span><em style="--c:#E2DED2">${icon("star", 16)}</em>Centre name and logo</span></div></div>`,
+  install: () => `<div class="tr-app"><span class="tr-icon">${kMark(76)}</span><small>${esc(BRAND.name)}</small>${installPrompt ? `<button class="tr-install" data-act="tour-install">${icon("plus", 18)}Add Kangaroo</button>` : ""}</div>`
+};
+
+/* ---------- the screens, by role ---------- */
+function tourSteps() {
+  const me = S.me;
+  const bare = (me.name || "").replace(/^Dr\.? /, "");
+  const hi = me.role === "fellow" ? `Hi ${bare.split(" ")[0]}.` : /^Dr\b/.test(me.name || "") ? `Hi Dr ${bare.split(" ").pop()}.` : `Hi ${me.name}.`;
+  const how = installSteps();
+  const install = isInstalled() || !how ? null : { art: "install", title: "Keep it on your home screen", text: how.text };
+  const home = (text) => ({ art: "home", title: "Your home page", text });
+  if (me.role === "fellow") return [
+    { art: "welcome", title: "Welcome to Kangaroo", text: `${hi} Kangaroo is your portfolio for the fellowship. Log your work and see your progress in one place.` },
+    home("Each colour card is one part of your portfolio. Tap a card to open it. Quick log sits below the cards."),
+    { art: "quicklog", title: "Log as you go", text: "Use Quick log on your home page. No signal? It saves on your phone and syncs later." },
+    { art: "progress", title: "See how far you've come", text: "Each card shows your progress towards the targets. The app doesn't grade you. Your supervisor's quarterly check does that." },
+    { art: "inbox", n: 2, title: "Your inbox", text: "Top right. Returned entries, assessments to reflect on and rotation changes come here." },
+    install
+  ].filter(Boolean);
+  if (me.role === "supervisor") {
+    const n = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id)).length;
+    return [
+      { art: "welcome", title: "Welcome to Kangaroo", text: n
+        ? `${hi} Kangaroo is where you follow your ${n === 1 ? "fellow" : `${n} fellows`}. Sign off their work and see how they're doing.`
+        : `${hi} Kangaroo is where you follow your fellows. They'll appear here once the programme director assigns them to you.` },
+      home("Sign-offs come first. Then there's a card for each of your fellows. Tap one to open their portfolio."),
+      { art: "signoffs", title: "Sign-offs", text: "Entries sent to you wait on your home page. Review next takes you through them one after another." },
+      { art: "check", title: "The quarterly check", text: "Each quarterly formative ends with your view of overall progress. That's what the fellow and programme director see. The app doesn't rate anyone on its own." },
+      { art: "inbox", n: 3, title: "Your inbox", text: "Top right. What's waiting for you and news about your fellows." },
+      install
+    ].filter(Boolean);
+  }
+  // Counted from People: who has joined (active), and who is invited but hasn't joined yet.
+  const nf = fellows().filter((f) => f.active !== false).length;
+  const ns = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length;
+  const joinedEmails = new Set(S.users.map((u) => lower(u.email)));
+  const waiting = (S.invites || []).filter((i) => !joinedEmails.has(lower(i.email)) && ["fellow", "supervisor"].includes(i.role)).length;
+  const who = [nf ? ibPlural(nf, "fellow") : "", ns ? ibPlural(ns, "supervisor") : ""].filter(Boolean).join(" and ");
+  const pdText = !nf && !ns
+    ? (waiting ? `${hi} Kangaroo is where you run the fellowship. ${waiting === 1 ? "1 person is" : `${waiting} people are`} invited. They'll appear here once they join.`
+      : `${hi} Kangaroo is where you run the fellowship. Invite your fellows and supervisors from People to get started.`)
+    : waiting ? `${hi} Kangaroo is where you run the fellowship. ${who} ${nf + ns === 1 ? "has" : "have"} joined so far. ${waiting} more ${waiting === 1 ? "is" : "are"} invited.`
+    : `${hi} Kangaroo is where you run the fellowship. Your ${who} are all in one place.`;
+  return [
+    { art: "welcome", title: "Welcome to Kangaroo", text: pdText },
+    home("The cohort comes first, then sign-offs, rotations and people. Tap a card to open it."),
+    { art: "cohort", title: "The cohort", text: "Each fellow's progress and their supervisor's latest check. Reminders appear only for dates that have passed." },
+    { art: "people", title: "People and rotations", text: "Invite fellows and supervisors. Plan rotation blocks month by month. Fellows are told when their plan changes." },
+    { art: "settings", title: "Settings", text: "Exam dates, the project deadline and your centre's name and logo. Under the sliders button at the top right." },
+    { art: "inbox", n: 1, title: "Your inbox", text: "Top right. Sign-offs sent to you, setup updates and news from the programme." },
+    install
+  ].filter(Boolean);
+}
+
+/* ---------- showing it ---------- */
+function maybeStartTour() {
+  if (S.tour || NO_TOUR || !S.me || !S.auth || S.auth.status !== "ready" || S.sheet || (S.route && S.route.form)) return;
+  if (!tourSeen()) S.tour = { i: 0 };
+}
+function tourHTML() {
+  if (!S.tour || !S.me) return "";
+  const steps = tourSteps();
+  const i = Math.min(S.tour.i, steps.length - 1);
+  const st = steps[i];
+  const last = i === steps.length - 1;
+  return `<div class="tour" role="dialog" aria-modal="true" aria-labelledby="tour-t">
+    <div class="tour-in">
+      <div class="tour-top">${i > 0 ? `<button class="tour-link" data-act="tour-back">Back</button>` : "<span></span>"}${last ? "<span></span>" : `<button class="tour-link" data-act="tour-done">Skip</button>`}</div>
+      <div class="tour-art" aria-hidden="true">${TR_ART[st.art](st.n)}</div>
+      <div class="tour-txt"><h2 id="tour-t">${esc(st.title)}</h2><p>${esc(st.text)}</p></div>
+      <div class="tour-foot"><div class="tour-dots" aria-label="Screen ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+        <button class="tour-go" data-act="${last ? "tour-done" : "tour-next"}">${last ? "Get started" : "Next"}${last ? "" : icon("arrow", 20)}</button></div>
+    </div></div>`;
+}
+function focusTour() { const b = document.querySelector(".tour .tour-go"); if (b) b.focus({ preventScroll: true }); }
+const TOUR_ACTIONS = {
+  "tour-next"() { S.tour.i += 1; render(); focusTour(); },
+  "tour-back"() { S.tour.i = Math.max(0, S.tour.i - 1); render(); focusTour(); },
+  "tour-done"() { setTourSeen(); S.tour = null; render(); },
+  "tour-replay"() { S.sheet = null; S.tour = { i: 0 }; render(); focusTour(); },
+  async "tour-install"() {
+    const p = installPrompt;
+    if (!p) return;
+    installPrompt = null;
+    try { p.prompt(); const r = await p.userChoice; if (r && r.outcome === "accepted") toast("Kangaroo added"); } catch (e) { /* the browser said no */ }
+    render(); focusTour();
+  }
+};
+function tourKey_(e) {
+  if (!S.tour) return false;
+  if (e.key === "Escape") { TOUR_ACTIONS["tour-done"](); return true; }
+  if (e.key === "ArrowRight") { const n = tourSteps().length; if (S.tour.i < n - 1) TOUR_ACTIONS["tour-next"](); return true; }
+  if (e.key === "ArrowLeft") { if (S.tour.i > 0) TOUR_ACTIONS["tour-back"](); return true; }
+  return false;
+}
+
 /* =====================================================================
    UI
    ===================================================================== */
@@ -8037,6 +8280,7 @@ function boot() {
   document.addEventListener("input", onInput);
   document.addEventListener("change", onChange);
   document.addEventListener("keydown", (e) => {
+    if (tourKey_(e)) return;
     if (e.key === "Escape" && S.sheet) closeSheet();
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
   });
@@ -8058,6 +8302,7 @@ function onAuth(state) {
   S.auth = state;
   S.sheet = null;
   if (state.status === "ready") {
+    if (!S.me || S.me.id !== state.me.id) S.tour = null;
     S.me = state.me;
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
     S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; dataChanged(); }));
@@ -8079,6 +8324,7 @@ function onAuth(state) {
     if (r.name !== "rate" && r.name !== "feedback" && (!r.name || !allowed(r.name))) { history.replaceState(null, "", defaultRoute()); }
   } else {
     S.me = null;
+    S.tour = null;
   }
   render();
 }
@@ -8127,6 +8373,8 @@ function render() {
   const r = parseRoute();
   if (!allowed(r.name)) { go(defaultRoute()); return; }
   S.route = r;
+  const tourWas = !!S.tour;
+  maybeStartTour();
   if (S.lastHash !== location.hash) S.ui.centreLogo = undefined;
   if (S.ui.signedNow && S.ui.signedNow.hash !== location.hash) S.ui.signedNow = null;
   let body;
@@ -8137,6 +8385,8 @@ function render() {
   S.lastHash = location.hash;
   root.innerHTML = shell(body);
   if (hashChanged) window.scrollTo(0, 0);
+  // The tour is modal: keep focus inside it across re-renders (new data arriving redraws the page).
+  if (S.tour && (!tourWas || !document.activeElement || document.activeElement === document.body)) focusTour();
   fillQrCodes();
   syncBadge();
   showUpdateBanner();
@@ -8231,6 +8481,7 @@ function shell(body) {
     ${netBarHTML()}${lockBar()}
     <main id="main" class="layout ${home ? "home" : "detail"} ${wide ? "wide" : "narrow"}">${body}</main>
     <div id="sheet-root">${sheetHTML()}</div>
+    ${tourHTML()}
   </div>`;
 }
 const sheetHTML = () => (S.sheet ? `<div class="overlay" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true">${S.sheet}</div></div>` : "");
@@ -9018,6 +9269,7 @@ function openProfile() {
       ${S.me.role === "fellow" ? row("more", "More", navAttr("#/more")) : ""}
       ${pd ? row("cog", "Programme settings", navAttr("#/settings")) : ""}
       ${pd ? row("users", "People", navAttr("#/people")) : ""}
+      ${row("map", "Welcome tour", `data-act="tour-replay"`)}
       ${row("logout", S.store.mode === "demo" ? "Switch person" : "Sign out", `data-act="sign-out"`)}
       ${S.store.mode === "demo" ? row("refresh", "Reset demo data", `data-act="reset-demo"`) : ""}
     </div>
@@ -9152,6 +9404,7 @@ async function onClick(ev) {
     if (PDF_ACTIONS[act]) { await PDF_ACTIONS[act](el); return; }
     if (UPDATE_ACTIONS[act]) { await UPDATE_ACTIONS[act](el); return; }
     if (INBOX_ACTIONS[act]) { await INBOX_ACTIONS[act](el); return; }
+    if (TOUR_ACTIONS[act]) { await TOUR_ACTIONS[act](el); return; }
     switch (act) {
       case "review-start": S.sheet = null; S.ui.reviewedIds = []; S.ui.reviewSkipped = []; if (location.hash === "#/review-next") render(); else go("#/review-next"); break;
       case "nav": S.sheet = null; if (location.hash === el.dataset.to) render(); else go(el.dataset.to); break;
