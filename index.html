@@ -1127,6 +1127,52 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 .tr-install { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; height: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid #F4B683; color: #F4B683; font: 800 16px var(--font); }
 .tr-install:focus-visible { outline: 3px solid #F4B683; outline-offset: 3px; }
 
+/* ---------- Setup guide ---------- */
+.su { background: var(--bg2); border: 2px solid var(--line-ink); border-radius: 28px; padding: 18px 18px 10px; margin-bottom: 14px; }
+.su-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.su-k { font: 700 13.5px var(--font); color: var(--dim); }
+.su-head h2 { margin: 2px 0 0; font-size: 26px; letter-spacing: -0.04em; }
+.su-x { all: unset; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); }
+.su-x:hover { background: var(--bg3); color: var(--text); }
+.su-bar { height: 8px; border-radius: 999px; background: var(--bg3); margin: 12px 0 14px; overflow: hidden; }
+.su-bar i { display: block; height: 100%; border-radius: 999px; background: #F4B683; }
+.su-go { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-radius: 20px; background: var(--ink); color: var(--ink-fg); margin-bottom: 6px; }
+.su-go b { display: block; font-size: 16.5px; font-weight: 800; }
+.su-go small { display: block; font-size: 14px; opacity: 0.8; margin-top: 2px; }
+.su-row { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--text); }
+.su-row:last-child { border-bottom: 0; }
+.su-row > svg { color: var(--dim); flex: none; }
+.su-ic { width: 38px; height: 38px; flex: none; border-radius: 50%; background: #F4B683; color: #1E1E1E; display: grid; place-items: center; }
+.su-ic.big { width: 46px; height: 46px; }
+.su-row.is-done .su-ic { background: var(--c-quick); }
+.su-row.is-done .su-t { color: var(--dim); font-weight: 600; }
+.su-m { flex: 1; min-width: 0; }
+.su-t { display: block; font: 700 15.5px/1.25 var(--font); }
+.su-s { display: block; font: 400 13.5px/1.35 var(--font); color: var(--dim); margin-top: 2px; overflow-wrap: anywhere; }
+.su-more { all: unset; cursor: pointer; display: block; width: 100%; text-align: center; padding: 10px 0 6px; font: 700 14.5px var(--font); color: var(--text); }
+.su-go:focus-visible, .su-row:focus-visible, .su-more:focus-visible, .su-x:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 14px; }
+.su-sheet .su-sk { font: 700 13.5px var(--font); color: var(--dim); margin-bottom: 10px; }
+.su-sh { display: flex; align-items: center; gap: 12px; }
+.su-sh h2 { margin: 0; font-size: 25px; letter-spacing: -0.035em; line-height: 1.1; }
+.su-text { font-size: 16.5px; line-height: 1.5; margin: 14px 0 8px; }
+.su-status { margin: 0 0 16px; color: var(--dim); font-weight: 600; font-size: 14.5px; }
+.su-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.su-foot { display: flex; justify-content: space-between; margin-top: 18px; }
+/* the setup screen at the end of the tour */
+.tour-foot.setup { flex-direction: column; align-items: stretch; gap: 14px; }
+.tour-foot.setup .tour-dots { justify-content: center; margin-bottom: 4px; }
+.tour-foot.setup .tour-go { justify-content: center; }
+.tour-foot.setup .tour-link { text-align: center; }
+.tr-setup { width: 280px; background: #F4F3EE; color: #1E1E1E; border-radius: 24px; padding: 16px; }
+.tr-su-h { display: flex; align-items: baseline; justify-content: space-between; }
+.tr-su-h span { font-size: 20px; font-weight: 900; letter-spacing: -0.035em; }
+.tr-su-h small { font-size: 12.5px; font-weight: 700; color: #6B6862; }
+.tr-su-bar { height: 7px; border-radius: 999px; background: #E2DED2; margin: 10px 0 8px; overflow: hidden; }
+.tr-su-bar i { display: block; height: 100%; background: #F4B683; border-radius: 999px; }
+.tr-su-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #E6E3DA; font-weight: 700; font-size: 14px; }
+.tr-su-row:last-child { border-bottom: 0; }
+.tr-su-row em { width: 26px; height: 26px; flex: none; border-radius: 50%; background: #F4B683; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12.5px; }
+
 </style>
 </head>
 <body class="on-splash">
@@ -3423,7 +3469,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.18.2 (welcome tour wording)";
+const APP_VERSION = "0.19.0 (setup guide)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -6886,7 +6932,7 @@ function viewSupHome() {
   const month = S.cur.rota && rows.length ? wSection("This month", "", `<div class="w-list"><button class="w-row" ${navAttr("#/rota")}><span class="w-tile" style="--c:${WC.rota}">${esc(MONTH_SHORT[new Date().getMonth()])}</span><span class="w-row-m"><span class="w-row-t">${away.length ? esc(away.map((r) => `${firstName(r.f.name.replace(/^Dr /, ""))} on ${rotaBlock(S.cur, r.ev.nowBlock.block).name}`).join(" · ")) : `Everyone in ${esc(rotaBlock(S.cur, def).name)}`}</span>${away.length && home.length ? `<span class="w-row-s">${esc(home.map((r) => firstName(r.f.name.replace(/^Dr /, ""))).join(", "))} in ${esc(rotaBlock(S.cur, def).name)}</span>` : ""}</span></button></div>`) : "";
   const lr = lockRow(mine);
   const side = `${lr ? wSection("Review week", "", `<div class="w-list">${lr}</div>`) : ""}${other.length ? wSection("Also for you", `${other.length}`, `<div class="w-list">${other.join("")}</div>`) : ""}${formRows.length ? wSection("Formatives due", `${formRows.length}`, `<div class="w-list">${formRows.join("")}</div>`) : ""}${month}`;
-  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes"></div><div class="w-stack">${top}${cards || `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`}</div><div class="w-side">${side}</div></div>`;
+  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes">${setupCard()}</div><div class="w-stack">${top}${cards || `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`}</div><div class="w-side">${side}</div></div>`;
 }
 
 /* ---------- programme director home ---------- */
@@ -7024,7 +7070,7 @@ function viewPdHome() {
   const factRows = sorted.slice(0, Math.max(0, 6 - raisedRows.length)).map((x) => `<button class="w-row" ${navAttr(x.to)}><span class="w-tile" style="--c:${WC.alarm}" aria-hidden="true">!</span><span class="w-row-m"><span class="w-row-t">${esc(x.text)}</span><span class="w-row-s">${esc(x.f.name)}</span></span></button>`);
   const attention = raisedRows.length || factRows.length ? wSection("Worth a conversation", `${raised.length + important}`, `<div class="w-list">${raisedRows.join("")}${factRows.join("")}${sorted.length > factRows.length || flags.length > sorted.length ? `<button class="w-more" ${navAttr("#/cohort")}>All reminders on the cohort page</button>` : ""}</div>`) : "";
   const side = `${wSection("The year ahead", ayLabel(ayStartFor(new Date())), yearAhead(rows))}${up.length ? wSection("Coming up", "", `<div class="w-list">${up.join("")}</div>`) : ""}${wSection("Stuck sign-offs", "waiting over 2 weeks, by supervisor", stuckHTML)}${attention}`;
-  return `${homeTop(null, true)}<div class="w-homegrid wide-side"><div class="w-notes"></div><div class="w-stack">${cards.map(wcard).join("")}</div><div class="w-side">${side}</div></div>`;
+  return `${homeTop(null, true)}<div class="w-homegrid wide-side"><div class="w-notes">${setupCard()}</div><div class="w-stack">${cards.map(wcard).join("")}</div><div class="w-side">${side}</div></div>`;
 }
 
 const STAFF_ACTIONS = {
@@ -8013,11 +8059,18 @@ const TR_ART = {
   cohort: () => `<div class="tr-cohort"><div class="tr-ch"><span class="tr-av">FN</span><b>Dr Faith Njeri</b><em>✓ On track</em></div><div class="tr-tiles">${[["procedures", "40%"], ["assessments", "33%"], ["academic", "44%"], ["projects", "4/9"]].map(([a, n]) => `<span style="--c:${AREA[a].colour}"><b>${n}</b>${esc(AREA[a].short)}</span>`).join("")}</div></div>`,
   people: () => `<div class="tr-rota">${["NICU", "NICU", "Research", "NICU", "Radiology", "NICU"].map((b, i) => `<span class="${b === "NICU" ? "" : "alt"}"><small>${["Sep", "Oct", "Nov", "Dec", "Jan", "Feb"][i]}</small>${esc(b)}</span>`).join("")}</div>`,
   settings: () => `<div class="tr-set"><span class="tr-circ">${icon("sliders", 30)}</span><div class="tr-rows"><span><em style="--c:${WC.alarm}">${icon("cal", 16)}</em>Exam dates</span><span><em style="--c:${AREA.projects.colour}">${icon("flask", 16)}</em>Project deadline</span><span><em style="--c:#E2DED2">${icon("star", 16)}</em>Centre name and logo</span></div></div>`,
+  setup: () => { const su = setupSteps(), d = su.filter((x) => x.done).length; return `<div class="tr-setup"><div class="tr-su-h"><span>Get set up</span><small>${d} of ${su.length} done</small></div><div class="tr-su-bar"><i style="width:${Math.max(6, Math.round((d / su.length) * 100))}%"></i></div>${su.filter((x) => !x.done).slice(0, 3).map((x, i) => `<span class="tr-su-row"><em>${i + 1}</em>${esc(x.t)}</span>`).join("")}</div>`; },
   install: () => `<div class="tr-app"><span class="tr-icon">${kMark(76)}</span><small>${esc(BRAND.name)}</small>${installPrompt ? `<button class="tr-install" data-act="tour-install">${icon("plus", 18)}Add Kangaroo</button>` : ""}</div>`
 };
 
 /* ---------- the screens, by role ---------- */
 function tourSteps() {
+  const steps = tourScreens();
+  const st = setupState(), su = setupSteps(), left = su.filter((x) => !x.done).length;
+  if (left && !st.dismissed && !st.completedAt) steps.push({ art: "setup", n: su.length, title: "Next, a quick setup", text: `${left} short step${left === 1 ? "" : "s"}, about ${Math.max(2, Math.round(left * 0.6))} minutes. You'll also find them at the top of your home page.`, setup: true });
+  return steps;
+}
+function tourScreens() {
   const me = S.me;
   const bare = (me.name || "").replace(/^Dr\.? /, "");
   const hi = me.role === "fellow" ? `Hi ${bare.split(" ")[0]}.` : /^Dr\b/.test(me.name || "") ? `Hi Dr ${bare.split(" ").pop()}.` : `Hi ${me.name}.`;
@@ -8083,8 +8136,9 @@ function tourHTML() {
       <div class="tour-top">${i > 0 ? `<button class="tour-link" data-act="tour-back">Back</button>` : "<span></span>"}${last ? "<span></span>" : `<button class="tour-link" data-act="tour-done">Skip</button>`}</div>
       <div class="tour-art" aria-hidden="true">${TR_ART[st.art](st.n)}</div>
       <div class="tour-txt"><h2 id="tour-t">${esc(st.title)}</h2><p>${esc(st.text)}</p></div>
-      <div class="tour-foot"><div class="tour-dots" aria-label="Screen ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
-        <button class="tour-go" data-act="${last ? "tour-done" : "tour-next"}">${last ? "Get started" : "Next"}${last ? "" : icon("arrow", 20)}</button></div>
+      <div class="tour-foot${st.setup ? " setup" : ""}"><div class="tour-dots" aria-label="Screen ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+        ${st.setup ? `<button class="tour-go" data-act="setup-start">Start setup${icon("arrow", 20)}</button><button class="tour-link" data-act="tour-done">I'll look around first</button>`
+          : `<button class="tour-go" data-act="${last ? "tour-done" : "tour-next"}">${last ? "Get started" : "Next"}${last ? "" : icon("arrow", 20)}</button>`}</div>
     </div></div>`;
 }
 function focusTour() { const b = document.querySelector(".tour .tour-go"); if (b) b.focus({ preventScroll: true }); }
@@ -8108,6 +8162,195 @@ function tourKey_(e) {
   if (e.key === "ArrowLeft") { if (S.tour.i > 0) TOUR_ACTIONS["tour-back"](); return true; }
   return false;
 }
+
+/* ---------- Setup guide ----------
+   After the welcome tour: a short list of things to do, different for fellows,
+   supervisors and the programme director (like Outcome1's "Get set up"). It sits
+   at the top of the home page until everything is done or it's hidden. Steps
+   tick themselves off when the data shows they're done; the rest are ticked by
+   the person. Kept on each device; reopened from the account sheet. */
+const setupKey = () => `neo-setup:${S.me ? S.me.id : ""}`;
+function setupState() {
+  let st = null;
+  try { st = JSON.parse(safeStorage().getItem(setupKey()) || "null"); } catch (e) { st = null; }
+  st = st || {};
+  st.done = st.done || {}; st.later = st.later || {};
+  return st;
+}
+function saveSetup(st) { try { safeStorage().setItem(setupKey(), JSON.stringify(st)); } catch (e) { /* ignore */ } }
+function markSetup(k, how = "done") {
+  const st = setupState();
+  if (how === "later") st.later[k] = nowIso(); else { st.done[k] = nowIso(); delete st.later[k]; }
+  saveSetup(st);
+}
+
+/* ---------- the steps, by role ---------- */
+function setupSteps() {
+  const me = S.me;
+  if (!me) return [];
+  const st = setupState();
+  const how = installSteps();
+  const install = {
+    k: "install", icon: "phone", t: me.role === "pd" && !deviceInfo().phone ? "Install Kangaroo" : "Add Kangaroo to your home screen",
+    auto: isInstalled(), sub: isInstalled() ? "Installed" : "Opens like an app and works offline",
+    text: how ? how.text : "Open Kangaroo in Safari on an iPhone, or Chrome on Android, to add it to your home screen.",
+    actions: installPrompt ? [{ label: "Add Kangaroo", act: "setup-install" }] : [], ack: "Done"
+  };
+  let steps;
+  if (me.role === "fellow") {
+    const ev = evalF(me);
+    const docs = documentStatuses(S.cur, ev.entries).filter((d) => d.doc.required);
+    const docsOk = docs.filter((d) => d.ok).length;
+    const proj = (S.cur.projects || []).find((p) => p.required);
+    const det = proj ? (S.projects.find((x) => x.fellowId === me.id && x.typeId === proj.id) || {}) : {};
+    const planned = Object.values(det.plan || {}).filter(Boolean).length;
+    const dl = proj ? projectDeadline(proj, ev.win) : null;
+    const logged = ev.entries.filter((e) => !["document"].includes(e.type)).length;
+    const sups = (me.supervisorIds || []).map((id) => userName(id).replace(/^Dr\.? /, "Dr ")).join(", ");
+    steps = [
+      { k: "details", icon: "users", t: "Check your details", sub: [sups ? `Supervisors: ${sups}` : "No supervisors yet", me.startDate ? `started ${fmtDate(me.startDate)}` : ""].filter(Boolean).join(" · "),
+        text: "Your supervisors sign off your work. Your start date sets when things are due. If either is wrong, tell the programme director.", ack: "Looks right" },
+      install,
+      { k: "rota", icon: "cal", t: "See your rotation plan", sub: ev.nowBlock ? `This month: ${rotaBlock(S.cur, ev.nowBlock.block).name}` : "Month by month",
+        text: "The programme director plans your blocks month by month. You'll be told when anything changes.", actions: [{ label: "Open my rotations", to: "#/rotations", marks: true }] },
+      { k: "documents", icon: "file", t: "Upload your documents", auto: docs.length > 0 && docsOk === docs.length, sub: docs.length ? `${docsOk} of ${docs.length} uploaded` : "Licence, indemnity and the rest",
+        text: "Take a photo or upload a PDF of each one. Kangaroo reminds you before they expire.", actions: [{ label: "Open documents", to: "#/documents" }] },
+      { k: "before", icon: "check", t: "Add what you did before Kangaroo", sub: "Courses, exam results and QI steps",
+        text: "Kangaroo starts from today. Add courses you've done, exam results and QI steps you've finished, with their real dates. Your supervisor verifies them.",
+        actions: [{ label: "Log a course", to: "#/log/new/course" }, { label: "Log an exam result", to: "#/log/new/exam" }, { label: "QI steps", to: "#/projects" }], ack: "Done" },
+      proj ? { k: "project", icon: "flask", t: "Add your QI project", auto: !!(det.title && det.guideId), sub: det.title || "Title, aims and guide",
+        text: "Add your project's title and aims, and choose your guide. Milestone sign-offs go to your guide.", actions: [{ label: "Add project details", to: `#/projects/edit/${proj.id}` }] } : null,
+      proj ? { k: "plan", icon: "flag", t: "Plan your QI steps", auto: planned > 0, sub: planned ? `${planned} step${planned === 1 ? "" : "s"} planned` : "With your guide",
+        text: `Pick a month for each step with your guide. Only one date is fixed${dl ? `: the programme deadline, ${fmtDate(dl.date)}` : ""}.`, actions: [{ label: "Plan dates", to: `#/projects/plan/${proj.id}` }] } : null,
+      { k: "first", icon: "plus", t: "Log your first entry", auto: logged > 0, sub: logged ? "Done" : "A procedure, case or session",
+        text: "Use Quick log on your home page, or pick one here. It takes a minute.", actions: [{ label: "Procedure", to: "#/log/new/procedure" }, { label: "Case", to: "#/log/new/case" }, { label: "Academic session", to: "#/log/new/academic" }] },
+      { k: "teaching", icon: "qr", t: "Feedback on your teaching", auto: (S.tfSessions || []).some((x) => x.fellowId === me.id), sub: "A QR code for attendees",
+        text: "When you log a teaching session, open it and tap Feedback. Attendees scan the code and answer on their phones, anonymously. Their answers come back here.", ack: "Got it" }
+    ];
+  } else if (me.role === "supervisor") {
+    const mine = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id));
+    const signed = S.entries.some((e) => e.signoff && e.signoff.by === me.id);
+    const formative = S.assessments.some((a) => a.assessorId === me.id && a.form && formHasCheck(formById(S.cur, a.formId)));
+    steps = [
+      { k: "fellows", icon: "users", t: "Check your fellows", sub: mine.length ? mine.map((f) => firstName(f.name)).join(", ") : "None assigned yet",
+        text: mine.length ? "These fellows are assigned to you. If someone is missing or shouldn't be here, tell the programme director." : "Your fellows will appear here once the programme director assigns them.", ack: "Looks right" },
+      install,
+      { k: "signoffs", icon: "check", t: "How sign-off works", auto: signed, sub: "One at a time, or Review next",
+        text: "Fellows send you entries to sign off. Check each one, then sign it off or return it with a comment. Review next takes you through them all in turn.", actions: [{ label: "Open sign-offs", to: "#/queue", marks: true }] },
+      { k: "formative", icon: "clip", t: "The quarterly formative", auto: formative, sub: "One a quarter for each fellow",
+        text: "Each quarter, complete a formative for each of your fellows. It ends with your view of their overall progress: on track, some concerns or needs support. That's what the fellow and programme director see.", ack: "Got it" },
+      { k: "requests", icon: "inbox", t: "Assessment requests", sub: "Mini-CEX, DOPS and CbD",
+        text: "Fellows can ask you for a mini-CEX, DOPS or CbD. Requests come to your inbox. Completing one on the day is easiest.", ack: "Got it" },
+      { k: "reports", icon: "file", t: "End-of-year reports", sub: "Before each summative",
+        text: "Before each end-of-year summative you write a short report. Kangaroo shows the fellow's progress and self-review next to it.", ack: "Got it" }
+    ];
+  } else {
+    const ay = ayStartFor(new Date()).getFullYear();
+    const exam = examDateFor(ay);
+    const ci = centreInfo();
+    const joined = new Set(S.users.map((u) => lower(u.email)));
+    const invitedRole = (r) => (S.invites || []).filter((i) => i.role === r && !joined.has(lower(i.email))).length;
+    const nSup = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length, iSup = invitedRole("supervisor");
+    const nFel = fellows().filter((f) => f.active !== false).length, iFel = invitedRole("fellow");
+    const gaps = fellows().filter((f) => f.active !== false).filter((f) => { const ev = evalF(f); return ev.win.started && !ev.win.finished && rotaGaps(ev.rotaMonths, ev.win.year).length; }).length;
+    const proj = (S.cur.projects || []).find((p) => p.required);
+    const dl = proj ? projectDeadline(proj, { months: ((S.cur.tracks || [])[0] || { months: 24 }).months, start: new Date(2000, (((S.cur.programme || {}).yearStartMonth || 9) - 1), 1) }) : null;
+    const dlName = dl && proj ? ((proj.milestones.find((m) => m[0] === dl.step) || [])[1] || "") : "";
+    steps = [
+      { k: "centre", icon: "pin", t: "Name your centre", auto: !!ci.name, sub: ci.name || "Name and logo",
+        text: "Your centre's name and logo appear on the sign-in screen and on printed documents.", actions: [{ label: "Open settings", to: "#/settings" }] },
+      { k: "setup", icon: "refresh", t: "Update the programme setup", auto: !curIsStale(), sub: curIsStale() ? "A newer version is ready" : "Up to date",
+        text: "Kangaroo's programme setup holds the targets, forms and deadlines. When a newer version is ready, update it here.", actions: curIsStale() ? [{ label: "Update now", act: "restore-cur" }] : [] },
+      { k: "exams", icon: "cal", t: "Set the exam dates", auto: !!exam, sub: exam ? `${ayLabel(new Date(ay, 0, 1))}: ${fmtDate(exam)}` : "Not set yet",
+        text: "Portfolios lock for a week from each exam while you review them. End-of-year summatives are due on the last day.", actions: [{ label: "Open settings", to: "#/settings" }] },
+      { k: "deadline", icon: "flask", t: "Check the project deadline", sub: dlName ? `${dlName}, end of month ${dl.month}` : "The QI project's one fixed date",
+        text: "The QI project has one fixed date. Fellows plan the other steps with their guide. Change it in Settings if it isn't right.", actions: [{ label: "Open settings", to: "#/settings" }], ack: "Looks right" },
+      { k: "supervisors", icon: "userplus", t: "Invite your supervisors", auto: nSup + iSup > 0, sub: nSup || iSup ? [nSup ? `${nSup} joined` : "", iSup ? `${iSup} invited` : ""].filter(Boolean).join(" · ") : "Do these first",
+        text: "Add each supervisor on People. They get an invitation to make their account. Do supervisors first so you can assign them to fellows.", actions: [{ label: "Add a person", to: "#/people/new" }] },
+      { k: "fellows", icon: "userplus", t: "Invite your fellows", auto: nFel + iFel > 0, sub: nFel || iFel ? [nFel ? `${nFel} joined` : "", iFel ? `${iFel} invited` : ""].filter(Boolean).join(" · ") : "With start dates and supervisors",
+        text: "Add each fellow with their start date and supervisors. The start date sets when things are due for them.", actions: [{ label: "Add a person", to: "#/people/new" }] },
+      { k: "rota", icon: "grid", t: "Plan rotations", auto: nFel > 0 && !gaps, sub: nFel ? (gaps ? `${gaps} fellow${gaps === 1 ? "" : "s"} with blocks to plan` : "Every required block planned") : "Once fellows have joined",
+        text: "Plan each fellow's blocks month by month. Fellows are told when their plan changes.", actions: [{ label: "Open rotations", to: "#/rota" }] },
+      install
+    ];
+  }
+  return steps.filter(Boolean).map((x) => ({ ...x, done: !!x.auto || !!st.done[x.k], later: !x.auto && !st.done[x.k] && !!st.later[x.k] }));
+}
+const setupNext = (steps, after) => {
+  const i = after ? steps.findIndex((x) => x.k === after) : -1;
+  return steps.slice(i + 1).find((x) => !x.done && !x.later) || steps.find((x) => !x.done && !x.later) || steps.find((x) => !x.done) || null;
+};
+
+/* ---------- the card at the top of the home page ---------- */
+function setupCard() {
+  if (NO_TOUR || !S.me || S.tour) return "";
+  const st = setupState();
+  if (st.dismissed || st.completedAt) return "";
+  const steps = setupSteps();
+  const n = steps.length, d = steps.filter((x) => x.done).length;
+  if (!n) return "";
+  if (d === n) { st.completedAt = nowIso(); saveSetup(st); setTimeout(() => toast("You're all set up"), 0); return ""; }
+  const next = setupNext(steps);
+  const all = !!S.ui.setupAll;
+  const open = steps.filter((x) => !x.done && !x.later), later = steps.filter((x) => x.later), done = steps.filter((x) => x.done);
+  const list = all ? [...open, ...later, ...done] : [...open, ...later].slice(0, 3);
+  const row = (x) => `<button class="su-row${x.done ? " is-done" : ""}" data-act="setup-step" data-k="${esc(x.k)}"><span class="su-ic">${icon(x.done ? "check" : x.icon, 20)}</span><span class="su-m"><span class="su-t">${esc(x.t)}</span><span class="su-s">${x.later ? "Later · " : ""}${esc(x.sub || "")}</span></span>${icon("arrow", 18)}</button>`;
+  return `<section class="su" aria-labelledby="su-h">
+    <div class="su-head"><div><div class="su-k">${d} of ${n} done</div><h2 id="su-h">Get set up</h2></div><button class="su-x" data-act="setup-hide" aria-label="Hide the setup guide" title="Hide">${icon("x", 18)}</button></div>
+    <div class="su-bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}"><i style="width:${Math.max(4, Math.round((d / n) * 100))}%"></i></div>
+    ${next ? `<button class="su-go" data-act="setup-step" data-k="${esc(next.k)}"><span><b>${d ? "Continue setup" : "Start setup"}</b><small>Next: ${esc(next.t)}</small></span>${icon("arrow", 20)}</button>` : ""}
+    <div class="su-list">${list.map(row).join("")}</div>
+    ${n > list.length || all ? `<button class="su-more" data-act="setup-all">${all ? "Show fewer" : `See all ${n} steps`}</button>` : ""}
+  </section>`;
+}
+
+/* ---------- one step, in a sheet ---------- */
+function openSetupStep(k) {
+  const steps = setupSteps();
+  const i = steps.findIndex((x) => x.k === k);
+  if (i < 0) return;
+  const x = steps[i];
+  S.ui.setupAt = k;
+  const acts = (x.actions || []).map((a, j) => `<button class="btn ${j === 0 && !x.done ? "btn-primary" : ""}" ${a.act ? `data-act="${esc(a.act)}"` : `data-act="setup-go" data-to="${esc(a.to)}"${a.marks ? ` data-k="${esc(x.k)}"` : ""}`}>${esc(a.label)}</button>`).join("");
+  const ack = x.done ? "" : x.ack ? `<button class="btn ${(x.actions || []).length ? "" : "btn-primary"}" data-act="setup-done" data-k="${esc(x.k)}">${esc(x.ack)}</button>` : "";
+  const canLater = !x.done;
+  S.sheet = `<div class="su-sheet">
+    <div class="su-sk">Step ${i + 1} of ${steps.length}${x.done ? " · Done" : ""}</div>
+    <div class="su-sh"><span class="su-ic big">${icon(x.done ? "check" : x.icon, 24)}</span><h2>${esc(x.t)}</h2></div>
+    <p class="su-text">${esc(x.text)}</p>
+    ${x.sub ? `<p class="su-status">${esc(x.sub)}</p>` : ""}
+    <div class="su-acts">${acts}${ack}</div>
+    <div class="su-foot">${canLater ? `<button class="ib-link" data-act="setup-later" data-k="${esc(x.k)}">Later</button>` : "<span></span>"}${setupNext(steps, k) && setupNext(steps, k).k !== k ? `<button class="ib-link" data-act="setup-step" data-k="${esc(setupNext(steps, k).k)}">Next step</button>` : `<button class="ib-link" data-act="close-sheet-btn">Close</button>`}</div>
+  </div>`;
+  renderSheet();
+}
+/* After a step is done or put off: the next one, or close when there's nothing left. */
+function setupAfter(k) {
+  const steps = setupSteps();
+  const nx = setupNext(steps, k);
+  if (nx && nx.k !== k && !nx.done) openSetupStep(nx.k);
+  else { S.sheet = null; render(); }
+}
+const SETUP_ACTIONS = {
+  "setup-step"(el) { openSetupStep(el.dataset.k); },
+  "setup-done"(el) { markSetup(el.dataset.k); setupAfter(el.dataset.k); },
+  "setup-later"(el) { markSetup(el.dataset.k, "later"); setupAfter(el.dataset.k); },
+  "setup-go"(el) { if (el.dataset.k) markSetup(el.dataset.k); S.sheet = null; go(el.dataset.to); },
+  "setup-all"() { S.ui.setupAll = !S.ui.setupAll; render(); },
+  async "setup-hide"() {
+    if (!(await askConfirm("Hide the setup guide? You can bring it back from the account menu.", { ok: "Hide" }))) return;
+    const st = setupState(); st.dismissed = true; saveSetup(st); render();
+  },
+  "setup-show"() { const st = setupState(); st.dismissed = false; delete st.completedAt; saveSetup(st); S.sheet = null; go("#/home"); render(); },
+  "setup-start"() { setTourSeen(); S.tour = null; const nx = setupNext(setupSteps()); render(); if (nx) openSetupStep(nx.k); },
+  async "setup-install"() {
+    const p = installPrompt;
+    if (!p) return;
+    installPrompt = null;
+    try { p.prompt(); const r = await p.userChoice; if (r && r.outcome === "accepted") { markSetup("install"); toast("Kangaroo added"); } } catch (e) { /* the browser said no */ }
+    setupAfter("install");
+  }
+};
 
 /* =====================================================================
    UI
@@ -8221,7 +8464,9 @@ const ICON = {
   logout: '<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10"/>',
   skip: '<path d="M5 5l9 7-9 7zM18 5v14"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  return: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'
+  return: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'
 };
 const icon = (k, size) => `<svg viewBox="0 0 24 24"${size ? ` width="${size}" height="${size}"` : ""} fill="none" stroke="currentColor" stroke-width="${size && size >= 24 ? 2 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ""}</svg>`;
 const TYPE_ABBR = { procedure: "Px", case: "Cs", academic: "Ac", cpd: "CPD", course: "Co", teaching: "Te", rotation: "Ro", absence: "Lv", exam: "Ex", milestone: "QI", document: "Doc" };
@@ -8302,7 +8547,7 @@ function onAuth(state) {
   S.auth = state;
   S.sheet = null;
   if (state.status === "ready") {
-    if (!S.me || S.me.id !== state.me.id) S.tour = null;
+    if (!S.me || S.me.id !== state.me.id) { S.tour = null; S.ui.setupAll = false; }
     S.me = state.me;
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
     S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; dataChanged(); }));
@@ -8817,6 +9062,7 @@ function viewDashboard(u, self) {
   const notes = [];
   notes.push(completionCard(u, self));
   if (self) {
+    notes.push(setupCard());
     notes.push(yearDoneCard(u, self));
   }
   const cards = fellowCards(u, ev, self).map(wcard).join("") + (self ? (fellowLockCard() || quickLogCard(u)) : "");
@@ -9270,6 +9516,7 @@ function openProfile() {
       ${pd ? row("cog", "Programme settings", navAttr("#/settings")) : ""}
       ${pd ? row("users", "People", navAttr("#/people")) : ""}
       ${row("map", "Welcome tour", `data-act="tour-replay"`)}
+      ${row("check", "Setup guide", `data-act="setup-show"`, (() => { const su = setupSteps(); return `${su.filter((x) => x.done).length} of ${su.length} done`; })())}
       ${row("logout", S.store.mode === "demo" ? "Switch person" : "Sign out", `data-act="sign-out"`)}
       ${S.store.mode === "demo" ? row("refresh", "Reset demo data", `data-act="reset-demo"`) : ""}
     </div>
@@ -9405,6 +9652,7 @@ async function onClick(ev) {
     if (UPDATE_ACTIONS[act]) { await UPDATE_ACTIONS[act](el); return; }
     if (INBOX_ACTIONS[act]) { await INBOX_ACTIONS[act](el); return; }
     if (TOUR_ACTIONS[act]) { await TOUR_ACTIONS[act](el); return; }
+    if (SETUP_ACTIONS[act]) { await SETUP_ACTIONS[act](el); return; }
     switch (act) {
       case "review-start": S.sheet = null; S.ui.reviewedIds = []; S.ui.reviewSkipped = []; if (location.hash === "#/review-next") render(); else go("#/review-next"); break;
       case "nav": S.sheet = null; if (location.hash === el.dataset.to) render(); else go(el.dataset.to); break;
