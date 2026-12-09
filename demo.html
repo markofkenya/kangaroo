@@ -1034,6 +1034,19 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 }
 @media print { .overlay:has(.inbox) { display: none !important; } }
 
+/* ---------- Research and QI: steps in order ---------- */
+.ms-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; margin-right: 10px; border-radius: 999px; background: var(--bg3); color: var(--text); font: 800 12.5px var(--font); vertical-align: 1px; }
+.ms-done .ms-n { background: var(--c-quick); color: #1E1E1E; }
+.ms-intro { margin: 0; padding: 12px 22px 14px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14.5px; }
+.ms-intro b { color: var(--text); font-weight: 700; }
+.plan-row { display: grid; grid-template-columns: 1fr minmax(150px, 190px); gap: 10px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.plan-row:last-child { border-bottom: 0; }
+.plan-row.done { color: var(--dim); }
+.plan-name { font-weight: 600; }
+@media (max-width: 520px) { .plan-row { grid-template-columns: 1fr; } }
+.dl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 620px) { .dl-row { grid-template-columns: 1fr; } }
+
 </style>
 </head>
 <body class="on-splash">
@@ -1043,7 +1056,7 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 
 /* The built-in SAMPLE curriculum (placeholder until the real one is loaded) */
 const SAMPLE_CURRICULUM = {
- "schemaVersion": 4,
+ "schemaVersion": 5,
  "programme": {
   "name": "Neonatology Fellowship",
   "centre": "Proof of concept centre",
@@ -3057,7 +3070,11 @@ const SAMPLE_CURRICULUM = {
      "Presented at a meeting or conference",
      12
     ]
-   ]
+   ],
+   "deadline": {
+    "step": "report",
+    "month": 22
+   }
   },
   {
    "id": "research",
@@ -3319,7 +3336,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.16.0 (progress, not verdicts)";
+const APP_VERSION = "0.17.0 (projects at your own pace)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3364,7 +3381,7 @@ function visibleEntries(me, entries) {
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v14";
+    this.key = "neo-portfolio-demo-v15";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -4078,13 +4095,22 @@ function buildDemoData() {
     const win = trainingWindow(f, cur, today);
     projects.push({ id: `${f.id}_qi`, fellowId: f.id, typeId: "qi", viewers: [...f.supervisorIds], title: projTitles[f.id], aims: "Agreed with guide; see proposal.", guideId: signer, createdAt: nowIso(), updatedAt: nowIso() });
     const qi = (cur.projects || []).find((p) => p.id === "qi");
+    const logged = new Set();
     if (qi) qi.milestones.forEach(([mid, , due], i) => {
       const dueM = (due * win.months) / 12;
       if (dueM > win.monthsElapsed * eff + 0.5) return;
+      logged.add(mid);
       const last = dueM > win.monthsElapsed - 1;
       const st = last && eff > 1 ? "pending" : "signed";
       add(f, "milestone", { milestone: `qi:${mid}`, date: dayWithin(f.startDate, Math.max(0, dueM - 1.2), dueM), evidence: "Discussed at supervision" }, st, signer, st === "signed" ? { decision: "signed", by: signer, byName: supName(signer), at: nowIso(), comment: "" } : null);
     });
+    // Most fellows have planned their next steps with their guide; Faith's first planned month has passed.
+    if (qi && !["u-f10", "u-f11"].includes(f.id)) {
+      const todo = qi.milestones.map((m) => m[0]).filter((mid) => !logged.has(mid)).slice(0, 3);
+      const plan = {};
+      todo.forEach((mid, k) => { plan[mid] = monthKey(addMonths(today, eff < 0.7 && k === 0 ? -2 : [1, 3, 6][k])); });
+      projects[projects.length - 1].plan = plan;
+    }
     (cur.documents || []).forEach((d, i) => {
       if (!d.required) return;
       if (eff < 0.7 && (d.id === "indemnity" || d.id === "agreement")) return;
@@ -4521,13 +4547,14 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     const count = ms.filter((m) => m.state === "signed").length;
     const pending = ms.filter((m) => m.state === "pending").length;
     const target = ms.length;
-    const expected = ms.filter((m) => m.dueMonth <= win.monthsElapsed).length;
+    const dl = projectDeadlineState(req.project, ms, win, extra.today || new Date());
     let rating;
     if (count >= target) rating = "done";
     else if (req.optional) rating = count ? "tracked" : "optional";
-    else if (ms.some((m) => m.state === "overdue")) rating = "overdue";
+    else if (dl && dl.passed) rating = "overdue";
     else rating = "progress";
-    return { req, count, pending, target, expected, rating };
+    const note = dl && !dl.met && count < target ? `${dl.name} by ${fmtDate(dl.date)}` : "";
+    return { req, count, pending, target, expected: null, rating, note, dueDate: dl ? dl.date : null };
   }
   if (req.kind === "documents") {
     const list = documentStatuses(extra.cur, entries);
@@ -4705,17 +4732,41 @@ function makeSnapshot(ev) {
 
 /* ---------- projects ---------- */
 function scaledMonth(m, win, scale) { return scale === false ? m : (m * win.months) / 12; }
-function projectMilestones(p, entries, win) {
-  return p.milestones.map(([id, name, due]) => {
+/* A project's steps are done in order, with no dates of their own. Only one
+   step has a fixed date: the programme's deadline (a step to reach by the end
+   of a month of the fellowship; set in Settings). The fellow may plan dates for
+   the other steps with their guide; those are theirs, and never marked late.
+   (The month in each milestone of older setups is no longer used for dates.) */
+function projectDeadline(p, win) {
+  if (!p || !p.required || !p.milestones.length) return null;
+  const d = p.deadline || {};
+  const ids = p.milestones.map((m) => m[0]);
+  const step = ids.includes(d.step) ? d.step : ids[ids.length - 1];
+  const month = Math.min(win.months, Math.max(1, Math.round(Number(d.month) || win.months)));
+  return { step, month, date: toISO(trainingMonthEnd(win, month)) };
+}
+function projectMilestones(p, entries, win, plan) {
+  const dl = projectDeadline(p, win);
+  return p.milestones.map(([id, name], i) => {
     const key = `${p.id}:${id}`;
     const list = entries.filter((e) => e.type === "milestone" && (e.data || {}).milestone === key).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
     const signed = list.find((e) => e.status === "signed");
     const pendingE = list.find((e) => e.status === "pending");
     const returnedE = list.find((e) => e.status === "returned");
-    const dueMonth = scaledMonth(due, win, p.scaleWithTrack);
-    let state = signed ? "signed" : pendingE ? "pending" : returnedE ? "returned" : p.required && win.monthsElapsed >= dueMonth ? "overdue" : "todo";
-    return { key, id, name, dueMonth, dueDate: toISO(trainingMonthEnd(win, dueMonth)), state, entry: signed || pendingE || returnedE || null };
+    const state = signed ? "signed" : pendingE ? "pending" : returnedE ? "returned" : "todo";
+    return { key, id, name, n: i + 1, state, entry: signed || pendingE || returnedE || null, planned: (plan && plan[id]) || "", deadline: dl && dl.step === id ? dl.date : null };
   });
+}
+/* Steps whose planned month has passed and that aren't done yet: for the fellow's eyes only. */
+const planSlipped = (ms, today = new Date()) => ms.filter((m) => m.state === "todo" && m.planned && m.planned < monthKey(today));
+/* Whether the deadline step is reached (sent for sign-off counts), and if not, how many days are left. */
+function projectDeadlineState(p, ms, win, today = new Date()) {
+  const dl = projectDeadline(p, win);
+  if (!dl) return null;
+  const m = ms.find((x) => x.id === dl.step);
+  const met = !!m && ["signed", "pending"].includes(m.state);
+  const days = Math.round((parseISO(dl.date) - parseISO(toISO(today))) / DAY_MS);
+  return { ...dl, name: m ? m.name : dl.step, met, days, passed: !met && days < 0 };
 }
 
 /* ---------- documents ---------- */
@@ -5419,43 +5470,110 @@ const MS_STATE = {
   signed: ["good", "✓", "Signed off"],
   pending: ["warning", "!", "Awaiting sign-off"],
   returned: ["critical", "✕", "Returned"],
-  overdue: ["critical", "✕", "Overdue"],
-  todo: ["neutral", "·", "Not yet due"],
+  next: ["neutral", "→", "Next"],
   optional: ["neutral", "·", "Optional"]
 };
 const chip3 = (map, st) => { const [tone, ic, label] = map[st] || ["neutral", "·", st]; return `<span class="status s-${tone}"><span class="dot">${ic}</span>${esc(label)}</span>`; };
+const projectDoc = (fid, typeId) => S.projects.find((x) => x.fellowId === fid && x.typeId === typeId) || {};
+/* Research and QI: steps in order. One fixed date (the programme's deadline);
+   any other dates are the fellow's own plan, agreed with their guide. */
 function viewProjects(u, self) {
   const ev = evalF(u);
   const entries = S.entries.filter((e) => e.fellowId === u.id);
   const cards = (S.cur.projects || []).map((p) => {
-    const det = S.projects.find((x) => x.fellowId === u.id && x.typeId === p.id) || {};
-    const ms = projectMilestones(p, entries, ev.win);
+    const det = projectDoc(u.id, p.id);
+    const ms = projectMilestones(p, entries, ev.win, det.plan);
     const done = ms.filter((m) => m.state === "signed").length;
+    const nextId = (ms.find((m) => m.state === "todo") || {}).id;
+    const slipped = self ? planSlipped(ms).map((m) => m.id) : [];
+    const dl = projectDeadlineState(p, ms, ev.win);
     const rows = ms.map((m) => {
-      const action = self && ["todo", "overdue"].includes(m.state)
-        ? `<button class="btn btn-sm" data-act="nav" data-to="#/log/new/milestone/${encodeURIComponent(m.key)}">Log</button>`
+      const action = self && m.state === "todo"
+        ? `<button class="btn btn-sm${m.id === nextId ? " btn-primary" : ""}" data-act="nav" data-to="#/log/new/milestone/${encodeURIComponent(m.key)}">Log</button>`
         : m.entry ? `<button class="btn btn-sm btn-ghost" data-act="nav" data-to="#/entry/${esc(m.entry.id)}">View</button>` : "";
-      return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(m.name)}</div><div class="row-sub">${p.required ? `Due by ${fmtDate(m.dueDate)}` : `Suggested by ${fmtDate(m.dueDate)}`}${m.entry && m.entry.data.date ? ` · done ${esc(fmtDate(m.entry.data.date))}` : ""}</div></div>
-        <div class="rater-actions">${chip3(MS_STATE, !p.required && m.state === "todo" ? "optional" : m.state)}${action}</div></li>`;
+      const sub = [
+        m.deadline ? `Programme deadline: ${fmtDate(m.deadline)}` : "",
+        m.planned && m.state === "todo" ? `${slipped.includes(m.id) ? "You planned" : "Planned for"} ${monthLabel(m.planned, true)}${slipped.includes(m.id) ? ". Update your plan?" : ""}` : "",
+        m.entry && m.entry.data.date ? `done ${fmtDate(m.entry.data.date)}` : ""
+      ].filter(Boolean).join(" · ");
+      const st = m.state !== "todo" ? m.state : !p.required ? "optional" : m.id === nextId ? "next" : "";
+      return `<li class="rater-row${m.state === "signed" ? " ms-done" : ""}"><div class="row-main"><div class="row-title"><span class="ms-n">${m.n}</span>${esc(m.name)}</div>${sub ? `<div class="row-sub">${esc(sub)}</div>` : ""}</div>
+        <div class="rater-actions">${st ? chip3(MS_STATE, st) : ""}${action}</div></li>`;
     }).join("");
+    const intro = dl ? `<p class="ms-intro">Steps are done in order, at your own pace. The one fixed date is the programme deadline: <b>${esc(dl.name)}</b> by ${esc(fmtDate(dl.date))}.${self ? " Plan the other steps with your guide." : ""}</p>`
+      : `<p class="ms-intro">${p.required ? "Steps are done in order, at your own pace." : "Optional. Steps are done in order, at your own pace."}</p>`;
+    const planBtn = self ? `<button class="btn btn-sm" data-act="nav" data-to="#/projects/plan/${esc(p.id)}">${Object.values(det.plan || {}).some(Boolean) ? "Change your plan" : "Plan dates"}</button>` : "";
     return `<div class="card"><div class="card-head"><h2>${esc(p.name)}</h2><span class="muted small">${p.required ? "" : "Optional · "}${done}/${ms.length} signed off</span></div>
       <div class="kv"><div class="k">Title</div><div class="v">${esc(det.title || "Not set yet")}</div>
         ${det.aims ? `<div class="k">Aims</div><div class="v">${esc(det.aims)}</div>` : ""}
         <div class="k">Guide</div><div class="v">${esc(det.guideId ? userName(det.guideId) : "Not chosen yet")}</div></div>
-      ${self ? `<div style="padding:4px 22px 14px"><button class="btn btn-sm" data-act="nav" data-to="#/projects/edit/${esc(p.id)}">${det.title ? "Edit details" : "Add project details"}</button></div>` : ""}
+      ${self ? `<div class="btn-row" style="padding:4px 22px 14px"><button class="btn btn-sm" data-act="nav" data-to="#/projects/edit/${esc(p.id)}">${det.title ? "Edit details" : "Add project details"}</button>${planBtn}</div>` : ""}
+      ${intro}
       <ul class="list" style="border-top:1px solid var(--line)">${rows}</ul></div>`;
   }).join("");
   const req = (S.cur.projects || []).find((p) => p.required) || (S.cur.projects || [])[0];
-  const ms = req ? projectMilestones(req, entries, ev.win) : [];
-  const nextMs = ms.find((m) => ["overdue", "returned", "todo"].includes(m.state));
+  const det = req ? projectDoc(u.id, req.id) : {};
+  const ms = req ? projectMilestones(req, entries, ev.win, det.plan) : [];
+  const dl = req ? projectDeadlineState(req, ms, ev.win) : null;
+  const ret = ms.find((m) => m.state === "returned");
+  const nextMs = ms.find((m) => m.state === "todo");
+  const sub = dl && dl.passed ? `${dl.name} was due by ${fmtDate(dl.date)}`
+    : ret ? `Returned: ${ret.name}`
+    : nextMs ? `Next: ${nextMs.name}${nextMs.planned ? `, planned for ${monthLabel(nextMs.planned, true)}` : ""}` : "milestones signed off";
   const head = whead({
     title: "Research and QI", colour: AREA.projects.colour, kicker: req ? `${req.short || req.name}${self ? "" : ` · ${u.name}`}` : "Projects",
     big: String(ms.filter((m) => m.state === "signed").length), unit: `/${ms.length}`,
-    sub: esc(nextMs ? `${nextMs.state === "overdue" ? "Overdue" : nextMs.state === "returned" ? "Returned" : "Next"}: ${nextMs.name}, ${nextMs.state === "overdue" ? "was due" : "due"} by ${fmtDate(nextMs.dueDate)}` : "milestones signed off"),
+    sub: esc(sub),
     tab: self && nextMs && req ? { label: `Log: ${nextMs.name}`, attrs: navAttr(`#/log/new/milestone/${encodeURIComponent(nextMs.key)}`) } : null,
-    acts: self ? (S.cur.projects || []).map((p) => act("edit", (S.projects.find((x) => x.fellowId === u.id && x.typeId === p.id) || {}).title ? `Edit ${p.short || p.name}` : `Add ${p.short || p.name} details`, navAttr(`#/projects/edit/${p.id}`))).slice(0, 3) : []
+    acts: self ? (S.cur.projects || []).map((p) => act("edit", projectDoc(u.id, p.id).title ? `Edit ${p.short || p.name}` : `Add ${p.short || p.name} details`, navAttr(`#/projects/edit/${p.id}`))).slice(0, 3) : []
   });
-  return `${head}<div class="stack"${areaStyle("projects")}>${cards || `<div class="empty">No projects are set up in the curriculum.</div>`}</div>`;
+  // For the fellow only: a planned month has passed. Not marked late anywhere; just a nudge to re-plan.
+  const slippedAll = self && req ? planSlipped(ms) : [];
+  const nudge = slippedAll.length ? `<div class="notice"><b>${esc(slippedAll[0].name)}</b> was planned for ${esc(monthLabel(slippedAll[0].planned, true))}${slippedAll.length > 1 ? `, and ${slippedAll.length - 1} more step${slippedAll.length === 2 ? "" : "s"} after it` : ""}. Plans change: pick new dates with your guide when you're ready.<div class="btn-row" style="margin-top:10px"><button class="btn btn-sm btn-primary" data-act="nav" data-to="#/projects/plan/${esc(req.id)}">Update your plan</button></div></div>` : "";
+  return `${head}<div class="stack"${areaStyle("projects")}>${nudge}${cards || `<div class="empty">No projects are set up in the curriculum.</div>`}</div>`;
+}
+/* Settings: the one fixed date for each required project. */
+function projectDeadlineCard() {
+  const list = (S.cur.projects || []).filter((p) => p.required && p.milestones.length);
+  if (!list.length) return "";
+  const track = (S.cur.tracks || [])[0] || { months: 24 };
+  const startM = ((S.cur.programme || {}).yearStartMonth || 9) - 1;
+  const monthName = (n) => `${MONTH_LONG[(startM + n - 1) % 12]}${track.months > 12 ? ` of year ${Math.ceil(n / 12)}` : ""}`;
+  const fake = { months: track.months };
+  const rows = list.map((p) => {
+    const dl = projectDeadline(p, { ...fake, start: new Date(2000, startM, 1) });
+    return `<div class="field"><label for="dl-step-${esc(p.id)}">${esc(p.name)}</label>
+      <div class="dl-row"><select id="dl-step-${esc(p.id)}" data-dl-step="${esc(p.id)}">${p.milestones.map(([id, name], i) => `<option value="${esc(id)}" ${dl.step === id ? "selected" : ""}>${i + 1}. ${esc(name)}</option>`).join("")}</select>
+      <select aria-label="By the end of" data-dl-month="${esc(p.id)}">${[...Array(track.months).keys()].map((i) => i + 1).map((n) => `<option value="${n}" ${dl.month === n ? "selected" : ""}>by the end of month ${n} (${esc(monthName(n))})</option>`).join("")}</select></div>
+      <div class="hint">The only fixed date in the project. The other steps have none: fellows plan them with their guide.</div></div>`;
+  }).join("");
+  return `<div class="card card-pad form" data-deadline-form>
+      <div><h2>Project deadline</h2><p class="muted small" style="margin:6px 0 0">Fellows see this date. You and their supervisors get a reminder from two months before it if the step isn't done.</p></div>
+      ${rows}
+      <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-primary" data-act="save-deadlines">Save deadline</button></div>
+    </div>`;
+}
+/* The fellow's own plan: a month for each step still to do, agreed with their guide. */
+function viewProjectPlan(typeId) {
+  const p = (S.cur.projects || []).find((x) => x.id === typeId);
+  if (!p) return `<div class="empty">Unknown project.</div>`;
+  const ev = evalF(S.me);
+  const det = projectDoc(S.me.id, typeId);
+  const ms = projectMilestones(p, S.entries.filter((e) => e.fellowId === S.me.id), ev.win, det.plan);
+  const now = monthKey(new Date());
+  const months = [...Array(ev.win.months).keys()].map((i) => monthKey(addMonths(ev.win.start, i))).filter((k) => k >= now);
+  const doneSteps = ms.filter((m) => m.state !== "todo");
+  const doneLine = doneSteps.length ? `<p class="muted small" style="margin:0 0 4px">Already done or sent for sign-off: step${doneSteps.length === 1 ? "" : "s"} ${doneSteps.map((m) => m.n).join(", ")}.</p>` : "";
+  const rows = doneLine + ms.filter((m) => m.state === "todo").map((m) => {
+    const opts = [...new Set([...(m.planned && m.planned < now ? [m.planned] : []), ...months])];
+    return `<div class="field plan-row"><label class="plan-name" for="pl-${esc(m.id)}"><span class="ms-n">${m.n}</span>${esc(m.name)}${m.deadline ? `<span class="hint" style="display:block">Programme deadline: ${esc(fmtDate(m.deadline))}</span>` : ""}</label>
+      <select id="pl-${esc(m.id)}" name="${esc(m.id)}"><option value="">No date yet</option>${opts.map((k) => `<option value="${k}" ${m.planned === k ? "selected" : ""}>${esc(monthLabel(k, true))}${k < now ? " (passed)" : ""}</option>`).join("")}</select></div>`;
+  }).join("");
+  return `${whead({ title: `Plan: ${p.short || p.name}`, colour: AREA.projects.colour, compact: true, back: "back", backLabel: "Cancel" })}
+    <p class="page-lead">Agree these with your guide. They're your own targets: your supervisors and guide can see them, but nothing is marked late if a month passes. You'll get a gentle reminder to re-plan.</p>
+    <form class="form" data-form="project-plan" data-type="${esc(typeId)}" novalidate><div class="card card-pad form">${rows}</div>
+    <div class="notice bad hidden" data-form-error></div>
+    <div class="form-actions"><button type="button" class="btn" data-act="back">Cancel</button><button type="submit" class="btn btn-primary">Save plan</button></div></form>`;
 }
 function viewProjectForm(typeId) {
   const p = (S.cur.projects || []).find((x) => x.id === typeId);
@@ -5732,6 +5850,19 @@ const P3_SUBMIT = {
     toast("Project details saved");
     afterForm("#/projects");
   },
+  async "project-plan"(form) {
+    const typeId = form.dataset.type;
+    const p = (S.cur.projects || []).find((x) => x.id === typeId);
+    if (!p) return;
+    const fd = new FormData(form);
+    // Every step gets a value ("" for no date), so clearing a date also clears it in the saved plan.
+    const plan = {};
+    p.milestones.forEach(([id]) => { const v = fd.get(id); if (v !== null) plan[id] = /^\d{4}-\d{2}$/.test(String(v)) ? String(v) : ""; });
+    const det = projectDoc(S.me.id, typeId);
+    await S.store.setDoc("projects", `${S.me.id}_${typeId}`, { fellowId: S.me.id, typeId, plan, viewers: det.viewers || uniq([...(S.me.supervisorIds || []), det.guideId || null].filter(Boolean)) });
+    toast("Plan saved");
+    afterForm("#/projects");
+  },
   async "review-self"(form) {
     const cfg = S.cur.reviews;
     const fd = new FormData(form);
@@ -5777,6 +5908,17 @@ const P3_SUBMIT = {
 };
 
 const P3_ACTIONS = {
+  async "save-deadlines"() {
+    const c = clone(S.cur);
+    (c.projects || []).forEach((p) => {
+      const st = document.querySelector(`[data-dl-step="${p.id}"]`), mo = document.querySelector(`[data-dl-month="${p.id}"]`);
+      if (st && mo) p.deadline = { step: st.value, month: Number(mo.value) };
+    });
+    await S.store.saveCurriculum(c);
+    S.cur = c;
+    toast("Deadline saved");
+    render();
+  },
   "view-file": (el) => viewFile(el.dataset.id),
   "remove-attach"(el) {
     if (el.dataset.kind === "existing") S.attach.removed.add(el.dataset.id);
@@ -5858,9 +6000,12 @@ function flagsFor(f, ev) {
     else if (d.state === "soon") add("warning", `${d.doc.name} expires ${fmtDate(d.entry.data.expiry)}`, `${base}/documents`);
     else if (d.state === "missing" && ev.win.monthsElapsed >= 1) add("warning", `${d.doc.name} not uploaded`, `${base}/documents`);
   });
+  // Projects: only the programme's one deadline, from two months before it. The fellow's own plan is never flagged.
   (S.cur.projects || []).filter((p) => p.required).forEach((p) => {
-    const late = projectMilestones(p, ev.entries, ev.win).filter((m) => m.state === "overdue" || m.state === "returned");
-    if (late.length) add(late.length >= 2 ? "critical" : "warning", `${p.short || p.name}: ${late.length} milestone${late.length === 1 ? "" : "s"} past the due date (${late[0].name})`, `${base}/projects`);
+    const dl = projectDeadlineState(p, projectMilestones(p, ev.entries, ev.win), ev.win);
+    if (!dl || dl.met) return;
+    if (dl.passed) add("critical", `${p.short || p.name}: ${dl.name.charAt(0).toLowerCase()}${dl.name.slice(1)} was due by ${fmtDate(dl.date)}`, `${base}/projects`);
+    else if (dl.days <= 60) add("warning", `${p.short || p.name}: ${dl.name.charAt(0).toLowerCase()}${dl.name.slice(1)} due by ${fmtDate(dl.date)}`, `${base}/projects`);
   });
   S.msf.filter((m) => m.fellowId === f.id && m.status !== "released").forEach((m) => {
     const n = msfResponseCount(m.id);
@@ -7979,7 +8124,7 @@ function render() {
   if (S.ui.signedNow && S.ui.signedNow.hash !== location.hash) S.ui.signedNow = null;
   let body;
   const L = myLock();
-  if (L && ["log", "projects", "assess", "msf"].includes(r.name) && /\/(new|edit|self)(\/|$)/.test(location.hash)) { body = lockView(L); }
+  if (L && ["log", "projects", "assess", "msf"].includes(r.name) && /\/(new|edit|self|plan)(\/|$)/.test(location.hash)) { body = lockView(L); }
   else try { body = view(r); } catch (err) { console.error(err); body = `${whead({ title: "Something went wrong", colour: WC.log, compact: true })}<div class="card card-pad"><p class="muted small" style="margin:0">${esc(err.message)}</p></div>`; }
   const hashChanged = S.lastHash !== location.hash;
   S.lastHash = location.hash;
@@ -8010,6 +8155,7 @@ function view(r) {
     case "more": return viewMore();
     case "projects":
       if (p[1] === "edit") { r.form = true; return viewProjectForm(p[2]); }
+      if (p[1] === "plan") { r.form = true; return viewProjectPlan(p[2]); }
       return viewProjects(S.me, true);
     case "documents": return viewDocuments(S.me, true);
     case "reviews": return viewReviews(S.me, true);
@@ -8354,9 +8500,10 @@ function fellowCards(u, ev, self) {
   if (pg) {
     const reqd = pg.items.filter((i) => !i.req.optional);
     const main = reqd[0] || pg.items[0];
-    const ms = projectMilestones(main.req.project, ev.entries, w);
-    const late = ms.find((m) => m.state === "overdue"), ret = ms.find((m) => m.state === "returned"), wait = ms.filter((m) => m.state === "pending").length;
-    const pill = late ? `<span class="w-cpill warn">! Past due</span>` : ret ? `<span class="w-cpill bad">Returned</span>` : wait ? `<span class="w-cpill">${wait} waiting</span>` : "";
+    const ms = projectMilestones(main.req.project, ev.entries, w, (S.projects.find((x) => x.fellowId === u.id && x.typeId === main.req.project.id) || {}).plan);
+    const late = main.rating === "overdue", ret = ms.find((m) => m.state === "returned"), wait = ms.filter((m) => m.state === "pending").length;
+    // "Update your plan" is for the fellow only: a planned month passing isn't shown to anyone else.
+    const pill = late ? `<span class="w-cpill warn">! Past due</span>` : ret ? `<span class="w-cpill bad">Returned</span>` : wait ? `<span class="w-cpill">${wait} waiting</span>` : self && planSlipped(ms).length ? `<span class="w-cpill">Update your plan</span>` : "";
     cards.push({ key: "projects", title: main.req.project.short || "Research and QI", colour: AREA.projects.colour, pill, big: `${main.count}/${main.target}`, rsub: "milestones signed off", to: to("projects") });
   }
   // 7. Logbook
@@ -8789,6 +8936,7 @@ function viewSettings() {
   <div class="stack">
     ${centreCard()}
     ${examCard()}
+    ${projectDeadlineCard()}
     <div class="card"><div class="card-head"><h2>Curriculum in use</h2></div>
       <div class="kv"><div class="k">Programme</div><div class="v">${esc(c.programme.name)}</div>
       ${counts.map(([k, v]) => `<div class="k">${k}</div><div class="v num">${v}</div>`).join("")}</div></div>
