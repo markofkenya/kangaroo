@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MUWrXzlDIQK7vz2geWufoKRKXC14+bQbvGJDl8eKWa4=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OywYMufbFtM0Vc93ZB46NCnnygwkR3p76P6RoONd00A=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -3508,7 +3508,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.21.0 (bin, backups and loading)";
+const APP_VERSION = "0.22.0 (leave, reports and raters)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3552,7 +3552,7 @@ function visibleEntries(me, entries) {
    ===================================================================== */
 /* Who can see each of a fellow's records: their current supervisors, plus the one person a record
    names (its signer, assessor or project guide). The security rules check the same thing. */
-const SHARED_COLS = ["entries", "assessments", "msf", "msfInvites", "msfResponses", "msfRaters", "projects", "reviews", "rota", "tfSessions", "tfResponses"];
+const SHARED_COLS = ["entries", "assessments", "msf", "msfInvites", "msfResponses", "projects", "reviews", "rota", "tfSessions", "tfResponses"];
 function viewersFor(col, sups, d) {
   const extra = { entries: d.signerId, files: d.signerId, assessments: d.assessorId, projects: d.guideId }[col];
   return uniq([...(sups || []), ...(extra ? [extra] : [])]);
@@ -3563,6 +3563,8 @@ function sharePlan(fellowId, sups, data) {
   const out = [];
   SHARED_COLS.forEach((col) => (data[col] || []).forEach((d) => {
     if (d.fellowId !== fellowId) return;
+    // Once raters are approved, staff can't see who has replied, so nobody needs adding.
+    if (col === "msfInvites" && d.status !== "proposed") return;
     const viewers = viewersFor(col, sups, d);
     if (!sameList(d.viewers, viewers)) out.push({ col, id: d.id, path: `${col}/${d.id}`, viewers });
   }));
@@ -3574,10 +3576,21 @@ function filePlan(fellowId, sups, entries) {
     .flatMap((e) => (e.attachments || []).map((f) => ({ col: "files", id: f.id, path: `files/${f.id}`, viewers: viewersFor("files", sups, e) })));
 }
 
+/* Turn a change such as { "supervisors.abc": x } into the whole field it changes, as the database does. */
+function withPaths(doc, patch) {
+  const out = {};
+  Object.keys(patch).forEach((k) => {
+    const [a, b] = k.split(".");
+    if (b === undefined) { out[a] = patch[k]; return; }
+    out[a] = { ...(out[a] || (doc && doc[a]) || {}), [b]: patch[k] };
+  });
+  return out;
+}
+
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v15";
+    this.key = "neo-portfolio-demo-v16";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -3688,7 +3701,7 @@ class DemoStore {
   coll(k) { if (!this.db[k]) this.db[k] = []; return this.db[k]; }
   watchAssessments(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("assessments"))))); }
   watchMsf(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("msf"))))); }
-  watchMsfInvites(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("msfInvites"))))); }
+  watchMsfInvites(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("msfInvites")).filter((i) => me.role === "fellow" || i.status === "proposed")))); }
   watchMsfResponses(me, cb) { return this.sub(() => cb(me.role === "fellow" ? [] : clone(visibleEntries(me, this.coll("msfResponses"))))); }
   async createAssessment(doc) {
     const a = { ...clone(doc), id: uidGen(), createdAt: nowIso(), updatedAt: nowIso(), createdBy: this.me().id };
@@ -3711,11 +3724,20 @@ class DemoStore {
   /* In the demo, "sending" happens instantly: the link is created here
      and the email is only previewed on screen. */
   async addMsfInvite(doc) {
-    const inv = { ...clone(doc), id: uidGen(), status: "pending", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() };
+    const inv = { ...clone(doc), id: uidGen(), status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() };
     this.coll("msfInvites").push(inv);
-    this.demoSend(inv);
     this.save();
     return inv.id;
+  }
+  async approveRaters(msfId, yes, no) {
+    const m = this.coll("msf").find((x) => x.id === msfId);
+    m.raters = { ...(m.raters || {}) };
+    [...yes, ...no].forEach((i) => {
+      const inv = this.coll("msfInvites").find((x) => x.id === i.id), ok = yes.includes(i);
+      Object.assign(inv, { status: ok ? "pending" : "removed", viewers: [], approvedBy: this.me().id });
+      if (ok) { m.raters[i.id] = { name: i.name, email: i.email }; this.demoSend(inv); }
+    });
+    this.save();
   }
   demoSend(inv) {
     if (!this.db.msfTokens) this.db.msfTokens = {};
@@ -3745,8 +3767,9 @@ class DemoStore {
     const inv = this.coll("msfInvites").find((x) => x.id === inviteId);
     if (inv && inv.status === "cancelled") throw new Error("This invitation was withdrawn.");
     this.coll("msfResponses").push({ ...clone(resp), id: token, submittedAt: nowIso() });
-    r.submitted = true; r.submittedAt = nowIso();
-    if (inv) Object.assign(inv, { responded: true, respondedAt: nowIso(), usedToken: token });
+    // The link forgets whose it was, so an answer can't be matched to a person.
+    r.submitted = true; r.inviteId = null;
+    if (inv) inv.responded = true;
     this.save();
   }
 
@@ -3761,7 +3784,7 @@ class DemoStore {
     this.save();
     return id;
   }
-  async patchDoc(name, id, patch) { const d = this.coll(name).find((x) => x.id === id); if (!d) throw new Error("Not found"); Object.assign(d, clone(patch), { updatedAt: nowIso() }); this.save(); }
+  async patchDoc(name, id, patch) { const d = this.coll(name).find((x) => x.id === id); if (!d) throw new Error("Not found"); Object.assign(d, withPaths(d, clone(patch)), { updatedAt: nowIso() }); this.save(); }
   async removeDoc(name, id) { this.db[name] = this.coll(name).filter((x) => x.id !== id); this.save(); }
   async getDocById(name, id) { const d = this.coll(name).find((x) => x.id === id); return d ? clone(d) : null; }
 }
@@ -3986,7 +4009,7 @@ class FirebaseStore {
     return this.share(id, patch.supervisorIds, data, [user]);
   }
   async share(fellowId, sups, data, first = []) {
-    const plan = sharePlan(fellowId, sups, { ...data, msfRaters: await this.ratersOf(fellowId, data) });
+    const plan = sharePlan(fellowId, sups, data);
     const step = (x) => ({ t: "update", path: x.path, data: { viewers: x.viewers } });
     const answers = (x) => ["msfResponses", "tfResponses"].includes(x.col);
     const steps = [...first, ...plan.filter((x) => !answers(x)).map(step)];
@@ -3999,14 +4022,6 @@ class FirebaseStore {
       try { await this.commit([{ t: "update", path: x.path, data: { viewers: x.viewers } }]); } catch (e) { console.warn("file not shared", x.id, e); }
     }
     return plan.length;
-  }
-  /* The raters' private links aren't kept in memory, so ask for them. */
-  async ratersOf(fellowId, data) {
-    if (navigator.onLine === false || !(data.msf || []).some((m) => m.fellowId === fellowId)) return [];
-    try {
-      const qs = await this.F.getDocs(this.F.query(this.col("msfRaters"), this.F.where("fellowId", "==", fellowId)));
-      return qs.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (e) { console.warn("raters", e); return []; }
   }
   /* Straight from the server, never this device's copy. */
   async fromServer(path) {
@@ -4053,7 +4068,11 @@ class FirebaseStore {
   }
   watchAssessments(me, cb) { return this.watchScoped("assessments", me, cb); }
   watchMsf(me, cb) { return this.watchScoped("msf", me, cb); }
-  watchMsfInvites(me, cb) { return this.watchScoped("msfInvites", me, cb); }
+  watchMsfInvites(me, cb) {
+    // Staff see suggested raters only until they are approved. After that, who has replied is the fellow's to see.
+    if (me.role === "pd") return this.listen("msfInvites", this.F.query(this.col("msfInvites"), this.F.where("status", "==", "proposed")), cb);
+    return this.watchScoped("msfInvites", me, me.role === "fellow" ? cb : (rows) => cb(rows.filter((i) => i.status === "proposed")));
+  }
   watchMsfResponses(me, cb) {
     if (me.role === "fellow") { cb([]); return () => {}; }
     return this.watchScoped("msfResponses", me, cb);
@@ -4073,9 +4092,18 @@ class FirebaseStore {
     fetch(mailUrl(), { method: "POST", mode: "no-cors", body: "run" }).catch(() => {});
   }
   async addMsfInvite(doc) {
-    const r = this.F.doc(this.col("msfInvites")); await this.commit([{ t: "set", path: `msfInvites/${r.id}`, data: { ...clone(doc), status: "pending", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() } }]);
-    this.pingMail();
+    const r = this.F.doc(this.col("msfInvites")); await this.commit([{ t: "set", path: `msfInvites/${r.id}`, data: { ...clone(doc), status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() } }]);
     return r.id;
+  }
+  /* Approve some suggested raters and turn down the rest. The round keeps the names, never who has replied. */
+  async approveRaters(msfId, yes, no) {
+    const by = this.auth.currentUser.uid, at = nowIso(), names = {};
+    yes.forEach((i) => { names[`raters.${i.id}`] = { name: i.name, email: i.email }; });
+    await this.commit([
+      ...[...yes, ...no].map((i) => ({ t: "update", path: `msfInvites/${i.id}`, data: { status: yes.includes(i) ? "pending" : "removed", viewers: [], approvedBy: by, updatedAt: at } })),
+      ...(yes.length ? [{ t: "update", path: `msf/${msfId}`, data: { ...names, updatedAt: at } }] : [])
+    ]);
+    if (yes.length) this.pingMail();
   }
   async updateMsfInvite(id, patch) {
     await this.commit([{ t: "update", path: `msfInvites/${id}`, data: { ...clone(patch), updatedAt: nowIso() } }]);
@@ -4088,8 +4116,9 @@ class FirebaseStore {
   async submitMsfResponse(token, resp, inviteId) {
     const b = this.F.writeBatch(this.db);
     b.set(this.ref(`msfResponses/${token}`), { ...clone(resp), submittedAt: nowIso() });
-    b.update(this.ref(`msfRaters/${token}`), { submitted: true, submittedAt: nowIso() });
-    if (inviteId) b.update(this.ref(`msfInvites/${inviteId}`), { responded: true, respondedAt: nowIso(), usedToken: token });
+    b.update(this.ref(`msfRaters/${token}`), { submitted: true, inviteId: null });
+    // Marks that this rater has replied, without saying which answers are theirs.
+    if (inviteId) b.update(this.ref(`msfInvites/${inviteId}`), { responded: true });
     try { await b.commit(); } catch (e) {
       if (e && e.code === "permission-denied") throw new Error("This link has already been used, or the feedback round has closed.");
       throw e;
@@ -4325,7 +4354,7 @@ function buildDemoData() {
       const q = toStoredQ(m);
       const started = status === "open" ? new Date(today.getTime() - 40 * 864e5).toISOString() : new Date(ayYear, 4, 6 + Math.floor(rnd() * 14), 9).toISOString();
       const releasedAt = new Date(ayYear, 5, 12 + Math.floor(rnd() * 12), 15).toISOString();
-      const round = { id: msfId, fellowId: fid, fellowName: f.name, viewers: [...f.supervisorIds], status, minResponses: m.minResponses, questionnaire: q, self, createdAt: started, updatedAt: started };
+      const round = { id: msfId, fellowId: fid, fellowName: f.name, viewers: [...f.supervisorIds], status, minResponses: m.minResponses, questionnaire: q, self, createdAt: started, updatedAt: started, raters: {} };
       const responses = [];
       for (let i = 0; i < nRaters; i++) {
         const token = fakeToken();
@@ -4334,8 +4363,9 @@ function buildDemoData() {
         const inviteId = `inv-${fid}-${i}`;
         const nm = ["Sister Wanjiru", "Dr Otieno", "Nurse Chebet", "Dr Mwangi", "Sister Akinyi", "Nurse Kiprono", "Dr Barasa", "Nurse Nduta", "Sister Atieno", "Dr Kariuki", "Nurse Mutiso", "Dr Wekesa"][i % 12];
         msfTokens[inviteId] = token;
-        msfInvites.push({ id: inviteId, msfId, fellowId: fid, viewers: [...f.supervisorIds], name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "sent", sentAt: nowIso(), sendCount: 1, responded: submitted, respondedAt: submitted ? nowIso() : null, usedToken: submitted ? token : null, createdAt: nowIso(), updatedAt: nowIso() });
-        msfRaters.push({ id: token, msfId, fellowId: fid, fellowName: f.name, viewers: [...f.supervisorIds], inviteId, submitted, submittedAt: submitted ? nowIso() : null, questionnaire: q, createdAt: nowIso() });
+        round.raters[inviteId] = { name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org` };
+        msfInvites.push({ id: inviteId, msfId, fellowId: fid, viewers: [], name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "sent", sentAt: nowIso(), sendCount: 1, responded: submitted, createdAt: nowIso(), updatedAt: nowIso() });
+        msfRaters.push({ id: token, msfId, fellowId: fid, fellowName: f.name, viewers: [...f.supervisorIds], inviteId: submitted ? null : inviteId, submitted, questionnaire: q, createdAt: nowIso() });
         if (submitted) {
           const ratings = {};
           m.domains.forEach(([d]) => { ratings[d] = rateM(eff); });
@@ -4343,6 +4373,7 @@ function buildDemoData() {
           responses.push(resp); msfResponses.push(resp);
         }
       }
+      if (status === "open") ["Sister Moraa", "Dr Hassan"].forEach((nm, i) => msfInvites.push({ id: `inv-${fid}-new${i}`, msfId, fellowId: fid, viewers: [...f.supervisorIds], name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() }));
       if (status === "released") {
         const sup = f.supervisorIds[0];
         round.summary = msfSummary(responses, normQ(q));
@@ -4398,7 +4429,10 @@ function buildDemoData() {
       const r = { id: `rev-${f.id}`, fellowId: f.id, viewers: [...f.supervisorIds], pointId: "y1", title: "End of year 1 summative assessment", createdBy: "u-pd", createdAt: at(10), updatedAt: at(28),
         self: { answers: { achievements: "Confident with intubation and UVC lines; led two resuscitations.", challenges: "Finding time for the QI project during busy weeks.", goals: "Complete the second PDSA cycle and present at the perinatal meeting." }, at: at(14) } };
       if (f.id !== "u-f2") {
-        r.supervisor = { text: `${f.name.replace("Dr ", "")} has made good progress and is well regarded by the nursing team.`, recommendation: "Satisfactory progress", by: signer, byName: supName(signer), at: at(20) };
+r.supervisors = {};
+        f.supervisorIds.forEach((sid, i) => {
+          r.supervisors[sid] = { text: i ? "Dependable on the unit, with good written notes. I'd like to see more teaching next year." : `${f.name.replace("Dr ", "")} has made good progress and is well regarded by the nursing team.`, recommendation: "Satisfactory progress", by: sid, byName: supName(sid), at: at(20 + i) };
+        });
         r.outcome = { outcomeId: "satisfactory", comments: "Passed the year 1 examination; on track across all areas.", targets: ["Complete QI project PDSA cycle 2", "Lead one teaching session for nursing staff each month"], panel: `Dr Grace Wambui (PD), ${supName(signer)}`, by: "u-pd", byName: "Dr Grace Wambui", at: at(26) };
         r.snapshot = { ...makeSnapshot(ev), at: at(26) };
         r.status = "acknowledged";
@@ -4628,7 +4662,8 @@ async function obArrived(it) {
     if (!d) return false;
     if (d.updatedAt && d.updatedAt === o.data.updatedAt) continue;
     if (o.t === "set" && !o.merge) continue; // a new record that exists has arrived, whatever has happened to it since
-    if (!Object.keys(o.data).filter((k) => !["updatedAt", "viewers", "status"].includes(k)).every((k) => obSame(o.data[k], d[k]))) return false;
+    const data = withPaths(d, o.data);
+    if (!Object.keys(data).filter((k) => !["updatedAt", "viewers", "status"].includes(k)).every((k) => obSame(data[k], d[k]))) return false;
   }
   return true;
 }
@@ -4843,7 +4878,7 @@ async function makeBackup(withFiles) {
   if (!recordsLoaded()) { toast("Records are still loading. Try again in a few seconds."); return; }
   const all = allRecords();
   const out = { app: BRAND.name, version: APP_VERSION, savedAt: nowIso(), savedBy: S.me.name, project: (S.store.config || {}).projectId || "demo",
-    config: { curriculum: S.cur, centre: S.centre || {}, exams: S.exams || {}, deadlines: S.deadlines || {} }, users: S.users, invites: S.invites, records: { ...all, msfRaters: undefined } };
+    config: { curriculum: S.cur, centre: S.centre || {}, exams: S.exams || {}, deadlines: S.deadlines || {} }, users: S.users, invites: S.invites, records: { ...all } };
   if (withFiles) {
     const ids = [...new Set(all.entries.flatMap((e) => (e.attachments || []).map((f) => f.id)))];
     out.files = []; let missed = 0;
@@ -4994,18 +5029,61 @@ function monthsBetween(start, d) {
   return m + (d - anchor) / (next - anchor);
 }
 /* Last day of training month n (1-based): month 12 of a 1 September start is 31 August. */
-function trainingMonthEnd(win, n) { return new Date(addMonths(win.start, Math.ceil(n)).getTime() - DAY_MS); }
+function trainingMonthEnd(win, n) { return new Date(monthStop(win, Math.ceil(n)).getTime() - DAY_MS); }
+
+/* Leave from training (maternity, long illness, a career break) pauses the clock by whole months:
+   every later quarter, course, summative and rotation month moves by the same amount. Extra
+   training time adds months at the end. Both are kept with the fellow's rotation plan, which only
+   the fellow, their supervisors and the programme director can read. */
+const cleanPauses = (list) => (list || []).filter((p) => /^\d{4}-\d{2}$/.test(p.from) && p.months > 0).slice().sort((a, b) => a.from.localeCompare(b.from));
+/* The date training month n begins, counting from 0. */
+function monthStart(win, n) {
+  let d = addMonths(win.start, n);
+  (win.pauses || []).forEach((p) => { if (monthKey(d) >= p.from) d = addMonths(d, p.months); });
+  return d;
+}
+/* The day after training month n ends (n counts from 1). */
+function monthStop(win, n) { return n <= 0 ? win.start : (win.pauses || []).length ? addMonths(monthStart(win, n - 1), 1) : addMonths(win.start, n); }
+/* Training months completed by a date, leaving out any time on leave. */
+function trainedMonths(win, d) {
+  if (!(win.pauses || []).length) return monthsBetween(win.start, d);
+  let m = 0;
+  for (let k = 0; k < win.months; k++) {
+    const a = monthStart(win, k), b = monthStop(win, k + 1);
+    if (d >= b) { m = k + 1; continue; }
+    if (d > a) m = k + (d - a) / (b - a);
+    break;
+  }
+  return m;
+}
+/* Exams are held once a year, so they can't move with leave. After leave the director picks each fellow's
+   sitting. Until they do, it's the first one once the usual amount of training is done. */
+function examSitting(win, x) {
+  const n = ((x.month || 7) - (win.start.getMonth() + 1) + 12) % 12, usual = addMonths(win.start, (x.year - 1) * 12 + n);
+  if (!(win.pauses || []).length) return { usual, sitting: usual, chosen: false };
+  const pick = (win.sittings || []).find((s) => s.exam === x.id && /^\d{4}-\d{2}$/.test(s.month || ""));
+  if (pick) { const [y, m] = pick.month.split("-").map(Number); return { usual, sitting: new Date(y, m - 1, 1), chosen: true }; }
+  const d = monthStart(win, (x.year - 1) * 12 + n);
+  return { usual, sitting: new Date(d.getFullYear() + (d.getMonth() + 1 > (x.month || 7) ? 1 : 0), (x.month || 7) - 1, 1), chosen: false };
+}
+const pauseEnd = (p) => { const [y, m] = p.from.split("-").map(Number); return monthKey(new Date(y, m - 1 + p.months, 1)); }; // first month back
+const pauseOn = (win, key) => (win.pauses || []).find((p) => key >= p.from && key < pauseEnd(p)) || null;
 function dueLabel(win, n) { return fmtDate(toISO(trainingMonthEnd(win, n))); }
 function trainingWindow(user, cur, today = new Date()) {
   const track = cur.tracks.find((t) => t.id === user.track) || cur.tracks[0];
   const start = parseISO(user.startDate) || today;
-  const months = track ? track.months : 12;
-  const end = addMonths(start, months);
-  const elapsedMonths = today <= start ? 0 : today >= end ? months : monthsBetween(start, today);
+  const base = track ? track.months : 12;
+  const time = typeof rotaPlan === "function" ? rotaPlan(user.id) || {} : {};
+  const extra = Math.max(0, Math.min(24, Math.round(Number(time.extraMonths) || 0)));
+  const pauses = cleanPauses(time.pauses);
+  const months = base + extra;
+  const end = monthStop({ start, pauses }, months);
+  const elapsedMonths = today <= start ? 0 : today >= end ? months : trainedMonths({ start, pauses, months }, today);
   const frac = months > 0 ? elapsedMonths / months : 0;
   const monthNo = Math.min(months, Math.floor(elapsedMonths) + 1);
   return {
-    track, start, end, months,
+    track, start, end, months, base, extra, pauses, sittings: time.sittings || [],
+    paused: today >= start && today < end ? pauseOn({ pauses }, monthKey(today)) : null,
     lastDay: new Date(end.getTime() - DAY_MS),
     frac,
     monthsElapsed: elapsedMonths,
@@ -5020,7 +5098,16 @@ function trainingWindow(user, cur, today = new Date()) {
 function trainingLabel(win, startIso) {
   if (!win.started) return `Starts ${fmtDate(startIso)}`;
   if (win.finished) return `Finished ${fmtDate(toISO(win.lastDay))}`;
+  if (win.paused) return `On leave, back ${monthLabel(pauseEnd(win.paused), true)}`;
+  if (win.monthNo > win.base) return `Extra time · month ${win.monthNo - win.base} of ${win.extra}`;
   return win.years > 1 ? `Year ${win.year} · month ${win.monthNo} of ${win.months}` : `Month ${win.monthNo} of ${win.months}`;
+}
+
+/* The summatives this fellow has: the programme's, plus one at the end of any extra time. */
+function reviewPoints(u) {
+  const pts = ((S.cur.reviews || {}).points || []);
+  const win = trainingWindow(u, S.cur);
+  return win.extra ? [...pts, { id: "extra", name: "End of extra time summative assessment", atMonth: win.months, fixed: true }] : pts;
 }
 
 /* ---------- rotation plan (one-month blocks) ---------- */
@@ -5045,7 +5132,7 @@ function rotaMonths(user, cur, plan, today = new Date()) {
   const blocks = (plan && plan.blocks) || {};
   const out = [];
   for (let i = 0; i < win.months; i++) {
-    const d = new Date(s.getFullYear(), s.getMonth() + i, 1);
+    const d = monthStart({ start: s, pauses: win.pauses }, i);
     const key = monthKey(d);
     const planned = blocks[key] || null;
     out.push({ i, key, year: Math.floor(i / 12) + 1, block: planned || r.defaultBlock || null, planned: !!planned, past: key < nowKey, current: key === nowKey });
@@ -5057,12 +5144,18 @@ function rotaMonths(user, cur, plan, today = new Date()) {
 function quarterOf(win, iso) {
   const d = parseISO(iso);
   if (!d) return null;
+  if ((win.pauses || []).length) return d < win.start || d >= win.end ? null : Math.floor(Math.min(trainedMonths(win, d), win.months - 0.01) / 3);
   const m = (d.getFullYear() - win.start.getFullYear()) * 12 + (d.getMonth() - win.start.getMonth());
   if (m < 0 || m >= win.months) return null;
   return Math.floor(m / 3);
 }
-function quarterName(win, q) { return win.years > 1 ? `Year ${Math.floor(q / 4) + 1}, quarter ${(q % 4) + 1}` : `Quarter ${q + 1}`; }
-function quarterEnd(win, q) { return addMonths(win.start, (q + 1) * 3); } // exclusive: first day after the quarter
+/* The quarter an assessment is for: the one chosen on the form, or worked out from its date for older ones. */
+function assessedQuarter(win, a) {
+  const q = (a.request || {}).quarter;
+  return Number.isInteger(q) ? q : quarterOf(win, (a.request && a.request.date) || (a.form && a.form.at) || a.createdAt);
+}
+function quarterName(win, q) { return win.base && q * 3 >= win.base ? `Extra time, quarter ${q - Math.ceil(win.base / 3) + 1}` : win.years > 1 ? `Year ${Math.floor(q / 4) + 1}, quarter ${(q % 4) + 1}` : `Quarter ${q + 1}`; }
+function quarterEnd(win, q) { return monthStop(win, (q + 1) * 3); } // exclusive: first day after the quarter
 function quarterLastDay(win, q) { return new Date(quarterEnd(win, q).getTime() - DAY_MS); }
 
 /* ---------- requirement list derived from the config ---------- */
@@ -5129,9 +5222,10 @@ function statusOk(e, mode) {
 function totalTarget(target, win) {
   if (!target) return null;
   if (target.total != null) return target.total;
-  if (target.perMonth != null) return Math.round(target.perMonth * win.months);
-  if (target.perWeek != null) return Math.round(target.perWeek * win.months * 52 / 12);
-  if (target.perYear != null) return Math.max(1, Math.round(target.perYear * win.months / 12));
+  const months = win.base || win.months; // extra time is for reaching the targets, so it doesn't raise them
+  if (target.perMonth != null) return Math.round(target.perMonth * months);
+  if (target.perWeek != null) return Math.round(target.perWeek * months * 52 / 12);
+  if (target.perYear != null) return Math.max(1, Math.round(target.perYear * months / 12));
   return null;
 }
 
@@ -5199,19 +5293,22 @@ function evaluateRequirement(req, entries, win, extra = {}) {
     // Due at the end of the month after the exam month (results), in the exam's training year.
     const examMonth = ((req.exam.month || 7) - (win.start.getMonth() + 1) + 12) % 12 + 1; // training month of the exam in year 1
     const dueMonth = (req.exam.year - 1) * 12 + Math.min(12, examMonth + 1);
+    const { sitting } = examSitting(win, req.exam);
+    const due = (win.pauses || []).length ? new Date(sitting.getFullYear(), sitting.getMonth() + 2, 0) : trainingMonthEnd(win, dueMonth);
+    const now = extra.today || new Date();
     let rating, note = "";
     if (passed) rating = "done";
     else if (failed && !passPending) { rating = "overdue"; note = `Not passed (${fmtDate(entryDate(failed))}); resit needed`; }
-    else if (win.monthsElapsed < dueMonth) { rating = "notdue"; note = `Due ${monthLabel(monthKey(addMonths(win.start, (req.exam.year - 1) * 12 + examMonth - 1)), true)}`; }
+    else if (now < new Date(due.getTime() + DAY_MS)) { rating = "notdue"; note = `Due ${monthLabel(monthKey(sitting), true)}`; }
     else rating = passPending ? "progress" : "overdue";
     if (passPending && !passed) note = "Pass logged, awaiting verification";
-    return { req, count: passed ? 1 : 0, pending: passPending && !passed ? 1 : 0, target: 1, expected: null, rating, note, dueMonth, dueDate: toISO(trainingMonthEnd(win, dueMonth)) };
+    return { req, count: passed ? 1 : 0, pending: passPending && !passed ? 1 : 0, target: 1, expected: null, rating, note, dueMonth, dueDate: toISO(due) };
   }
   if (req.kind === "quarterly") {
     const list = (extra.assessments || []).filter((a) => a.formId === req.formId && ["completed", "closed"].includes(a.status));
     const pendingList = (extra.assessments || []).filter((a) => a.formId === req.formId && a.status === "requested");
     const quarters = Math.round(win.months / 3);
-    const covered = new Set(list.map((a) => quarterOf(win, (a.request && a.request.date) || (a.form && a.form.at) || a.createdAt)).filter((q) => q != null));
+    const covered = new Set(list.map((a) => assessedQuarter(win, a)).filter((q) => q != null && q >= 0 && q < quarters));
     const today = extra.today || new Date();
     const graceMs = 14 * DAY_MS;
     const due = [];
@@ -5277,7 +5374,10 @@ function evaluateRequirement(req, entries, win, extra = {}) {
 function attendance(user, entries, cur, win, today = new Date()) {
   const att = cur.attendance || { minPercent: 85, absenceTypes: [] };
   const end = today < win.end ? today : win.end;
-  const wd = workingDays(win.start, end);
+  // Months on leave from training are neither worked nor missed.
+  const onLeave = (win.pauses || []).map((p) => { const [y, m] = p.from.split("-").map(Number); return [new Date(y, m - 1, 1), new Date(y, m - 1 + p.months, 0)]; });
+  const trained = (a, b) => workingDays(a, b) - onLeave.reduce((s, [x, y]) => s + workingDays(a > x ? a : x, b < y ? b : y), 0);
+  const wd = trained(win.start, end);
   const countsType = new Set((att.absenceTypes || []).filter((t) => t.counts).map((t) => t.id));
   let absent = 0, pendingDays = 0;
   // Declined leave isn't counted; leave still waiting for approval is.
@@ -5286,7 +5386,7 @@ function attendance(user, entries, cur, win, today = new Date()) {
     if (!a || !b) return;
     const s = a < win.start ? win.start : a;
     const t = b > end ? end : b;
-    const days = workingDays(s, t);
+    const days = trained(s, t);
     absent += days;
     if (e.status === "pending") pendingDays += days;
   });
@@ -5429,7 +5529,8 @@ function projectDeadline(p, win) {
   const d = (S.deadlines || {})[p.id] || p.deadline || {}; // the director's own date, kept apart from the setup
   const ids = p.milestones.map((m) => m[0]);
   const step = ids.includes(d.step) ? d.step : ids[ids.length - 1];
-  const month = Math.min(win.months, Math.max(1, Math.round(Number(d.month) || win.months)));
+  const base = win.base || win.months;
+  const month = Math.min(base, Math.max(1, Math.round(Number(d.month) || base))) + (win.extra || 0); // extra time moves the deadline too
   return { step, month, date: toISO(trainingMonthEnd(win, month)) };
 }
 function projectMilestones(p, entries, win, plan) {
@@ -5591,8 +5692,17 @@ function evalF(u) { return evaluateFellow(u, S.entries, S.cur, new Date(), { ass
 function afterForm(hash) { S.route.form = false; history.replaceState(null, "", hash); render(); }
 /* The number of responses a round needs: always a number, whatever was stored. */
 const msfMin = (m) => { const n = Math.round(Number(m.minResponses)); return n > 0 && n <= 50 ? n : (S.cur.msf || {}).minResponses || 0; };
-function msfResponseCount(id) { return S.msfInvites.filter((i) => i.msfId === id && i.responded).length; }
+/* Fellows count who has replied; staff count the answers. Neither can match an answer to a person. */
+function msfResponseCount(id) { return S.me && S.me.role !== "fellow" ? S.msfResponses.filter((r) => r.msfId === id).length : S.msfInvites.filter((i) => i.msfId === id && i.responded).length; }
+/* Raters a fellow has suggested, waiting for this supervisor (or PD) to approve, by round. */
+function ratersProposed(id) { return S.msfInvites.filter((i) => i.msfId === id && i.status === "proposed").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")); }
+function ratersToApprove() {
+  if (!S.me || S.me.role === "fellow") return [];
+  return S.msf.filter((m) => m.status === "open" && (m.viewers || []).includes(S.me.id)).map((m) => ({ m, list: ratersProposed(m.id) })).filter((g) => g.list.length);
+}
 const INVITE_STATE = {
+  proposed: ["warning", "!", "With your supervisor to approve"],
+  removed: ["neutral", "·", "Not approved"],
   pending: ["neutral", "·", "Queued to send"],
   resend: ["neutral", "·", "Queued to resend"],
   sent: ["warning", "!", "Email sent"],
@@ -5683,6 +5793,8 @@ function viewAssessments(u, self) {
 }
 
 function openFormPicker(fellowId) {
+  const f = fellowId && userById(fellowId);
+  if (f && f.completedAt) { toast(`${f.name} has completed the fellowship.`); return; }
   const forms = S.cur.assessmentForms || [];
   S.sheet = `<h2>${fellowId ? "Start an assessment" : "Request an assessment"}</h2>
     <div class="type-grid">${forms.map((f) => `<button class="type-btn" data-act="pick-form" data-form-id="${esc(f.id)}" data-fellow="${esc(fellowId || "")}"><span class="type-ic"${areaStyle("assessments")} aria-hidden="true">${esc(formAbbr(f.id))}</span><span>${esc(f.name)}<div class="row-sub" style="white-space:normal;font-weight:500">${esc(f.fullName)}</div></span></button>`).join("")}</div>
@@ -5733,7 +5845,7 @@ function viewAssessForm(opts) {
   const rates = mode === "rate" || mode === "spot";
   const context = mode === "rate"
     ? `<div class="card"><div class="card-head"><h2>What was assessed</h2></div><div class="kv">${contextKV(f.context, req)}</div></div>`
-    : `<div class="card card-pad form">${f.context.filter((x) => !x.auto).map((x) => fieldHTML(x, req[x.key])).join("")}${f.context.some((x) => x.auto === "quarter") ? `<div class="hint">The quarter is worked out from the date.</div>` : ""}</div>`;
+    : `<div class="card card-pad form">${f.context.filter((x) => !x.auto).map((x) => fieldHTML(x, req[x.key])).join("")}${f.context.some((x) => x.auto === "quarter") ? quarterField(mode === "spot" ? fellow : S.me, f, req) : ""}</div>`;
   let assessor = "";
   if (asksAssessor) {
     const assigned = S.me.supervisorIds || [];
@@ -5765,9 +5877,11 @@ async function submitAssess(form) {
     if (f.context.some((x) => x.auto === "quarter")) {
       const who = mode === "spot" ? userById(form.dataset.fellow) : S.me;
       const win = trainingWindow(who, S.cur);
-      const q = request.date ? quarterOf(win, request.date) : null;
-      if (request.date && q == null) errors.push("That date isn't within the fellow's training");
-      else if (q != null) request.period = quarterName(win, q);
+      const q = Number.parseInt(fd.get("__quarter"), 10);
+      if (!win.started) errors.push("Training hasn't started yet");
+      else if (!(q >= 0)) errors.push("Choose which quarter this is for");
+      else { request.quarter = q; request.period = quarterName(win, q); }
+      if (request.date && parseISO(request.date) < win.start) errors.push("That date is before the fellow's training began");
     }
   }
   let assessorId = null;
@@ -5917,23 +6031,30 @@ function viewMsf(id) {
         <div class="field-row"><div class="field"><label for="ra-label">Name</label><input id="ra-label" name="label" placeholder="e.g. Sister Akinyi" required></div>
         <div class="field"><label for="ra-email">Email</label><input id="ra-email" type="email" name="email" placeholder="name@hospital.org" required autocomplete="off"></div></div>
         <div class="notice bad hidden" data-form-error></div>
-        <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" type="submit">Email feedback request</button></div></form>` : "";
-    const mailNote = !msfOpen() ? `<div class="notice warn" style="margin:0 16px 10px">Your programme's email isn't set up yet. Raters you add here will be asked as soon as it is.</div>` : "";
+        <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" type="submit">Suggest rater</button></div></form>` : "";
+    const mailNote = !msfOpen() ? `<div class="notice warn" style="margin:0 16px 10px">Your programme's email isn't set up yet. Approved raters will be asked as soon as it is.</div>` : "";
     const raterRows = invites.map((i) => {
-      const open = !i.responded && i.status !== "cancelled";
+      const open = !i.responded && !["cancelled", "removed"].includes(i.status);
       return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)}${i.status === "failed" && i.error ? ` · ${esc(i.error)}` : ""}</div></div>
       <div class="rater-actions">${inviteState(i)}
         ${open && S.store.mode === "demo" && i.status === "sent" ? `<button class="btn btn-sm btn-ghost" data-act="demo-open-invite" data-id="${esc(i.id)}">Open the emailed link (demo)</button>` : ""}
         ${open && ["sent", "failed"].includes(i.status) && m.status === "open" ? `<button class="btn btn-sm" data-act="resend-invite" data-id="${esc(i.id)}">Resend</button>` : ""}
         ${open ? `<button class="btn btn-sm btn-ghost" data-act="cancel-invite" data-id="${esc(i.id)}" aria-label="Withdraw request to ${esc(i.name)}">Withdraw</button>` : ""}</div></li>`;
     }).join("");
-    parts.push(`<div class="card"><div class="card-head"><h2>Raters</h2><span class="muted">${invites.filter((i) => i.status !== "cancelled").length}</span></div>
-      <p class="muted small" style="margin:0 22px 8px">Each rater gets a private link. Answers are anonymous.${S.cur.msf && S.cur.msf.raterMixNote ? ` ${esc(S.cur.msf.raterMixNote)}` : ""}</p>
+    parts.push(`<div class="card"><div class="card-head"><h2>Raters</h2><span class="muted">${invites.filter((i) => !["cancelled", "removed"].includes(i.status)).length}</span></div>
+      <p class="muted small" style="margin:0 22px 8px">Suggest who to ask. Your supervisor checks the list, then each rater gets a private link. Answers are anonymous.${S.cur.msf && S.cur.msf.raterMixNote ? ` ${esc(S.cur.msf.raterMixNote)}` : ""}</p>
       ${mailNote}${invites.length ? `<ul class="list">${raterRows}</ul>` : ""}${addForm}</div>`);
     parts.push(`<div class="btn-row">${m.status === "open" ? `<button class="btn" data-act="msf-status" data-id="${esc(id)}" data-status="closed">Stop collecting</button>` : `<button class="btn" data-act="msf-status" data-id="${esc(id)}" data-status="open">Reopen for responses</button>`}</div>`);
   }
 
   if (!isFellow && m.status !== "released") {
+    const waiting = ratersProposed(id), asked = Object.values(m.raters || {}).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (waiting.length) parts.push(`<form class="card card-pad form" data-form="raters-approve" data-id="${esc(id)}"><h2>Raters to approve</h2>
+      <p class="muted small" style="margin:0">${esc(firstName(userName(m.fellowId)))} suggested ${waiting.length === 1 ? "this person" : "these people"}. Untick anyone who shouldn't be asked, or whose email looks wrong.</p>
+      ${waiting.map((i) => `<label class="check"><input type="checkbox" name="ok" value="${esc(i.id)}" checked><span>${esc(i.name)}<br><span class="muted small">${esc(i.email)}</span></span></label>`).join("")}
+      <div class="notice bad hidden" data-form-error></div>
+      <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Approve</button></div></form>`);
+    if (asked.length) parts.push(`<details class="card card-pad"><summary><b>Raters asked</b> <span class="muted small">${asked.length}</span></summary><ul class="comment-list" style="margin:10px 0 0">${asked.map((x) => `<li>${esc(x.name)} <span class="muted small">${esc(x.email || "")}</span></li>`).join("")}</ul><p class="muted small" style="margin:10px 0 0">The app doesn't show who has replied, so answers stay anonymous.</p></details>`);
     const responses = S.msfResponses.filter((r) => r.msfId === id);
     const sum = msfSummary(responses, q);
     const roleLine = Object.entries(sum.byRole).map(([k, v]) => `${k}: ${v}`).join(" · ");
@@ -6040,16 +6161,29 @@ const ASSESS_SUBMIT = {
     const name = String(fd.get("label") || "").trim();
     const email = lower(fd.get("email"));
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { formError(form, "Add the rater's name and a valid email address."); return; }
-    if (S.msfInvites.some((i) => i.msfId === m.id && lower(i.email) === email && i.status !== "cancelled")) { formError(form, "You've already asked this email address in this round."); return; }
+    if (S.msfInvites.some((i) => i.msfId === m.id && lower(i.email) === email && !["cancelled", "removed"].includes(i.status))) { formError(form, "You've already added this email address in this round."); return; }
     if (email === lower(S.me.email)) { formError(form, "You can't rate yourself; use the self-assessment instead."); return; }
-    const id = await S.store.addMsfInvite({ msfId: m.id, fellowId: S.me.id, viewers: m.viewers || [], name, email });
+    if (signers().some((s) => lower(s.email) === email && (m.viewers || []).includes(s.id))) { formError(form, "They're your supervisor, and will read the results. Choose someone else."); return; }
+    await S.store.addMsfInvite({ msfId: m.id, fellowId: S.me.id, viewers: m.viewers || [], name, email });
     form.reset();
+    toast(`${name} added. Your supervisor approves them before the email goes out.`);
+  },
+  async "raters-approve"(form) {
+    const m = S.msf.find((x) => x.id === form.dataset.id), all = ratersProposed(m.id);
+    const ok = new Set(new FormData(form).getAll("ok"));
+    const yes = all.filter((i) => ok.has(i.id)), no = all.filter((i) => !ok.has(i.id));
+    if (!yes.length && !(await askConfirm(`Approve nobody? ${userName(m.fellowId)} will be asked to suggest other people.`, { ok: "Approve nobody" }))) return;
+    await S.store.approveRaters(m.id, yes, no);
+    S.route.form = false;
+    const name = yes.length === 1 ? yes[0].name : `${yes.length} raters`, email = yes[0] && yes[0].email, id = yes[0] && yes[0].id;
     if (S.store.mode === "demo") {
-      S.sheet = `<h2>Email sent (demo)</h2><p class="muted small" style="margin:0 0 10px">In the live app this email goes straight to ${esc(name)}. You never see the link.</p>${emailPreviewHTML(m, { name, email })}
-        <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="demo-open-invite" data-id="${esc(id)}">Open the link as ${esc(name)} (demo)</button></div>`;
+      if (!yes.length) { toast("Nobody approved"); render(); return; }
+      S.sheet = `<h2>${yes.length === 1 ? "Email" : `${yes.length} emails`} sent (demo)</h2><p class="muted small" style="margin:0 0 10px">In the live app each rater gets their own email. Nobody in the programme sees the links.</p>${emailPreviewHTML(m, yes[0])}
+        <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="demo-open-invite" data-id="${esc(id)}">Open the link as ${esc(yes[0].name)} (demo)</button></div>`;
       renderSheet();
     } else {
-      toast(mailUrl() ? `Request queued. ${name} should get the email within a few minutes.` : `Added ${name}. The email will go out once email sending is set up.`);
+      toast(!yes.length ? "Nobody approved" : mailUrl() ? `Approved. ${name} should get the email within a few minutes.` : `Approved ${name}. The email will go out once email sending is set up.`);
+      render();
     }
   },
   async release(form) {
@@ -6253,7 +6387,7 @@ function viewProjectPlan(typeId) {
   const det = projectDoc(S.me.id, typeId);
   const ms = projectMilestones(p, S.entries.filter((e) => e.fellowId === S.me.id), ev.win, det.plan);
   const now = monthKey(new Date());
-  const months = [...Array(ev.win.months).keys()].map((i) => monthKey(addMonths(ev.win.start, i))).filter((k) => k >= now);
+  const months = [...Array(ev.win.months).keys()].map((i) => monthKey(monthStart(ev.win, i))).filter((k) => k >= now);
   const doneSteps = ms.filter((m) => m.state !== "todo");
   const doneLine = doneSteps.length ? `<p class="muted small" style="margin:0 0 4px">Already done or sent for sign-off: step${doneSteps.length === 1 ? "" : "s"} ${doneSteps.map((m) => m.n).join(", ")}.</p>` : "";
   const rows = doneLine + ms.filter((m) => m.state === "todo").map((m) => {
@@ -6411,25 +6545,27 @@ function reviewsNeedingFellow() {
 }
 function reviewsForMe() {
   if (S.me.role === "pd") return S.reviews.filter((r) => r.status === "open");
-  return S.reviews.filter((r) => r.status === "open" && (r.viewers || []).includes(S.me.id) && !r.supervisor);
+  return S.reviews.filter((r) => r.status === "open" && (r.viewers || []).includes(S.me.id) && !myReport(r));
 }
 function reviewDue(u, point) {
   const cfg = S.cur.reviews || {};
   const win = trainingWindow(u, S.cur);
-  const m = cfg.scaleWithTrack === false ? point.atMonth : (point.atMonth * win.months) / 12;
+  const m = cfg.scaleWithTrack === false || point.fixed ? point.atMonth : (point.atMonth * win.base) / 12;
   // Due on the last day of that training month: month 12 of a 1 September start is 31 August.
   const usual = toISO(trainingMonthEnd(win, m));
   // An end-of-year summative is due instead on the last day of the review week after that year's exam.
-  const ex = Math.ceil(m) % 12 === 0 ? examBefore(usual) : "";
+  // (Not after leave: this fellow's training year no longer ends with that exam.)
+  const moved = toISO(addMonths(win.start, Math.ceil(m))) !== toISO(monthStop(win, Math.ceil(m)));
+  const ex = Math.ceil(m) % 12 === 0 && !point.fixed && !moved ? examBefore(usual) : "";
   return ex ? { month: Math.ceil(m), date: lockFor(ex).last, exam: ex } : { month: Math.ceil(m), date: usual };
 }
 function viewReviews(u, self) {
   const cfg = S.cur.reviews || { points: [] };
   const list = S.reviews.filter((r) => r.fellowId === u.id).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  const schedule = cfg.points.map((p) => {
+  const schedule = reviewPoints(u).map((p) => {
     const due = reviewDue(u, p);
     const done = list.find((r) => r.pointId === p.id);
-    return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">Due by ${esc(fmtDate(due.date))}${due.exam ? ` (review week after the ${esc(fmtDate(due.exam))} exam)` : due.month % 12 === 0 && due.month > 0 ? ` (end of year ${due.month / 12})` : ` (end of month ${due.month})`}</div></div>
+    return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">Due by ${esc(fmtDate(due.date))}${due.exam ? ` (review week after the ${esc(fmtDate(due.exam))} exam)` : p.fixed ? "" : due.month % 12 === 0 && due.month > 0 ? ` (end of year ${due.month / 12})` : ` (end of month ${due.month})`}</div></div>
       <div class="rater-actions">${done ? tonePill(REVIEW_STATUS, done.status) : S.me.role === "pd" ? `<button class="btn btn-sm btn-primary" data-act="create-review" data-fellow="${esc(u.id)}" data-point="${esc(p.id)}">Start review</button>` : `<span class="muted small">Not started</span>`}</div></li>`;
   }).join("");
   const rows = list.map((r) => `<li class="row" data-act="nav" data-to="#/review/${esc(r.id)}"><div class="type-ic">${icon("star")}</div>
@@ -6476,14 +6612,19 @@ function viewReview(id) {
     parts.push(`<div class="card card-pad"><h2>Fellow's self-review</h2>${r.self ? cfg.selfQuestions.map(([k, q]) => (selfAns[k] ? `<p style="margin:10px 0 0"><b>${esc(q)}</b><br>${esc(selfAns[k])}</p>` : "")).join("") : `<p class="muted small" style="margin:6px 0 0">Not completed yet.</p>`}</div>`);
   }
   // supervisor report
-  const sup = r.supervisor;
+  const reports = reportsOf(r), sup = isSup ? myReport(r) : null;
+  const reportCard = (x) => `<div class="card card-pad"><h2>Supervisor's report</h2><p style="margin:8px 0 0"><b>${esc(x.recommendation)}</b></p><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.text)}</p><p class="muted small" style="margin:6px 0 0">${esc(x.byName || userName(x.by))} · ${esc(fmtDate((x.at || "").slice(0, 10)))}</p></div>`;
   if (isSup && open) {
-    parts.push(`<form class="card card-pad form" data-form="review-sup" data-id="${esc(id)}"><h2>Supervisor's report</h2>
+    parts.push(`<form class="card card-pad form" data-form="review-sup" data-id="${esc(id)}"><h2>Your report</h2>${(r.viewers || []).length > 1 ? `<p class="muted small" style="margin:0">Each supervisor writes their own.</p>` : ""}
       <div class="field"><label for="rv-rec">Recommendation <span class="req-star">*</span></label><select id="rv-rec" name="recommendation" required><option value="">Select…</option>${cfg.supervisorRecommendations.map((o) => `<option ${sup && sup.recommendation === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
       <div class="field"><label for="rv-text">Report <span class="req-star">*</span></label><textarea id="rv-text" name="text" required>${esc((sup && sup.text) || "")}</textarea></div>
       <div class="notice bad hidden" data-form-error></div><div class="btn-row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save report</button></div></form>`);
-  } else {
-    parts.push(`<div class="card card-pad"><h2>Supervisor's report</h2>${sup ? `<p style="margin:8px 0 0"><b>${esc(sup.recommendation)}</b></p><p style="white-space:pre-wrap;margin:6px 0 0">${esc(sup.text)}</p><p class="muted small" style="margin:6px 0 0">${esc(sup.byName || userName(sup.by))} · ${esc(fmtDate((sup.at || "").slice(0, 10)))}</p>` : `<p class="muted small" style="margin:6px 0 0">Not written yet.</p>`}</div>`);
+  }
+  reports.filter((x) => !(isSup && open && x.by === S.me.id)).forEach((x) => parts.push(reportCard(x)));
+  {
+    const wait = reportsMissing(r).filter((id) => !(isSup && open && id === S.me.id));
+    if (open && wait.length) parts.push(`<div class="card card-pad"><h2>Supervisor's report</h2><p class="muted small" style="margin:6px 0 0">Not written yet: ${esc(wait.map(userName).join(", "))}.</p></div>`);
+    else if (!open && !reports.length) parts.push(`<div class="card card-pad"><h2>Supervisor's report</h2><p class="muted small" style="margin:6px 0 0">None was written.</p></div>`);
   }
   // outcome
   const oc = r.outcome;
@@ -6570,7 +6711,7 @@ const P3_SUBMIT = {
     const recommendation = String(fd.get("recommendation") || "");
     const text = String(fd.get("text") || "").trim();
     if (!recommendation || !text) { formError(form, "Choose a recommendation and write the report."); return; }
-    await S.store.patchDoc("reviews", form.dataset.id, { supervisor: { recommendation, text, by: S.me.id, byName: S.me.name, at: nowIso() } });
+    await S.store.patchDoc("reviews", form.dataset.id, { [`supervisors.${S.me.id}`]: { recommendation, text, by: S.me.id, byName: S.me.name, at: nowIso() } });
     toast("Report saved");
     refreshSoon();
   },
@@ -6580,7 +6721,7 @@ const P3_SUBMIT = {
     const outcomeId = String(fd.get("outcomeId") || "");
     const comments = String(fd.get("comments") || "").trim();
     if (!outcomeId || !comments) { formError(form, "Choose an outcome and add comments."); return; }
-    const warn = [!r.self ? "the fellow's self-review" : "", !r.supervisor ? "the supervisor's report" : ""].filter(Boolean);
+    const warn = [!r.self ? "the fellow's self-review" : "", reportsMissing(r).length ? `a report from ${reportsMissing(r).map(userName).join(" and ")}` : ""].filter(Boolean);
     if (!(await askConfirm(`Record this outcome and share it with ${userName(r.fellowId)}?${warn.length ? ` Still missing: ${warn.join(" and ")}.` : ""}`, { ok: "Record outcome" }))) return;
     const fellow = userById(r.fellowId);
     await S.store.patchDoc("reviews", r.id, {
@@ -6619,7 +6760,7 @@ const P3_ACTIONS = {
   },
   async "create-review"(el) {
     const u = userById(el.dataset.fellow);
-    const p = (S.cur.reviews.points || []).find((x) => x.id === el.dataset.point);
+    const p = reviewPoints(u).find((x) => x.id === el.dataset.point);
     if (!(await askConfirm(`Start the ${p.name.toLowerCase()} for ${u.name}? They'll be asked for a self-review, and their supervisors for a report.`, { ok: "Start review" }))) return;
     const id = await S.store.createDoc("reviews", { fellowId: u.id, viewers: [...(u.supervisorIds || [])], pointId: p.id, title: p.name, status: "open", createdBy: S.me.id });
     go(`#/review/${id}`);
@@ -6633,6 +6774,155 @@ const P3_ACTIONS = {
     try { window.print(); } catch (e) { toast("Printing isn't available in this preview."); }
   }
 };
+
+/* =====================================================================
+   LEAVE AND EXTRA TIME, AND FINISHING. The programme director pauses a
+   fellow's training for whole months, adds months at the end, and marks
+   a fellow as completed. Completed fellows leave the cohort and keep a
+   read-only portfolio.
+   ===================================================================== */
+
+/* ---------- who counts as a current fellow ---------- */
+const isCurrentFellow = (f) => f.active !== false && !f.completedAt;
+/* Training has ended and the final outcome is in, but nobody has marked them as completed. */
+const readyToComplete = (f) => isCurrentFellow(f) && trainingWindow(f, S.cur).finished && !!completionReview(f);
+
+/* ---------- leave and extra time ---------- */
+/* Exams this fellow hasn't passed yet. */
+function examsLeft(u) {
+  const done = new Set(evalF(u).reqs.filter((r) => r.req.kind === "exam" && r.rating === "done").map((r) => r.req.exam.id));
+  return (S.cur.exams || []).filter((x) => !done.has(x.id));
+}
+/* Which sitting each exam is for, after leave. */
+function examChoice(u, w) {
+  const now = monthKey(new Date()), list = examsLeft(u);
+  if (!list.length) return "";
+  return `<div class="card card-pad form ${w.pauses.length ? "" : "hidden"}" data-time-exams><h2>Exams after leave</h2>
+    <p class="muted small" style="margin:0">Exams are held once a year, so they don't move with leave. Choose when ${esc(firstName(u.name))} will sit each one.</p>
+    ${list.map((x) => {
+      const s = examSitting(w, x), sel = s.chosen ? monthKey(s.sitting) : "";
+      const keys = [0, 1, 2, 3].map((i) => monthKey(addMonths(s.usual, i * 12))).filter((k) => k >= now || k === sel);
+      if (sel && !keys.includes(sel)) keys.unshift(sel);
+      return `<div class="field"><label for="tm-ex-${esc(x.id)}">${esc(x.name)}</label><select id="tm-ex-${esc(x.id)}" name="exam_${esc(x.id)}"><option value="">Not decided yet</option>${keys.map((k) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(monthLabel(k, true))}${k === monthKey(s.usual) ? " (with their year group)" : ""}</option>`).join("")}</select></div>`;
+    }).join("")}
+    <div class="hint">Until you decide, each exam shows as due at the first sitting after their usual amount of training.</div></div>`;
+}
+/* The exam choices only matter once there is leave. */
+function toggleTimeExams(form) {
+  const box = $("[data-time-exams]", form);
+  if (box) box.classList.toggle("hidden", !form.elements.from.value && !$$("input[name=keep]:checked", form).length);
+}
+function timeSummary(u) {
+  const w = trainingWindow(u, S.cur);
+  const parts = (w.pauses || []).map((p) => `Leave from ${monthLabel(p.from, true)}, ${ibPlural(p.months, "month")}, back ${monthLabel(pauseEnd(p), true)}`);
+  if (w.extra) parts.push(`${ibPlural(w.extra, "month")} of extra time`);
+  if (w.pauses.length) examsLeft(u).forEach((x) => {
+    const s = examSitting(w, x);
+    if (s.chosen) parts.push(`${x.name}: ${monthLabel(monthKey(s.sitting), true)}`);
+    else if (S.me.role === "pd" && !u.completedAt) parts.push(`${x.name}: date not chosen yet`);
+  });
+  return { w, parts };
+}
+function timeCard(u) {
+  const { w, parts } = timeSummary(u), pd = S.me.role === "pd";
+  if (!parts.length && !pd) return "";
+  return `<div class="card card-pad"><h2>Leave and extra time</h2>${parts.length ? `<ul class="comment-list" style="margin:10px 0 0">${parts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted small" style="margin:6px 0 0">None.</p>`}
+    <p class="muted small" style="margin:10px 0 0">Training ends ${esc(fmtDate(toISO(w.lastDay)))}.</p>
+    ${pd && !u.completedAt ? `<div class="btn-row" style="margin-top:12px"><button class="btn btn-sm" ${navAttr(`#/fellow/${u.id}/time`)}>${parts.length ? "Change" : "Add leave or extra time"}</button></div>` : ""}</div>`;
+}
+function viewTimeForm(u) {
+  if (S.me.role !== "pd") return `<div class="empty">Only the programme director can change this.</div>`;
+  const plan = rotaPlan(u.id) || {}, w = trainingWindow(u, S.cur);
+  const pauses = cleanPauses(plan.pauses);
+  const first = monthKey(w.start);
+  const months = [...Array(w.months + 13).keys()].map((i) => monthKey(addMonths(w.start, i))).filter((k) => k >= first && !pauseOn(w, k));
+  const nums = (n, from, sel) => [...Array(n + 1 - from).keys()].map((i) => i + from).map((k) => `<option value="${k}" ${k === sel ? "selected" : ""}>${k === 0 ? "None" : ibPlural(k, "month")}</option>`).join("");
+  return `${whead({ title: "Leave and extra time", titleSub: u.name, colour: WC.rota, compact: true, back: `#/fellow/${u.id}/rotations`, backLabel: "Cancel" })}
+    <p class="page-lead">Leave pauses training: every later due date except exams moves by the same number of months. Only ${esc(firstName(u.name))}, their supervisors and you can see this, and no reason is recorded.</p>
+    <form class="form" data-form="time" data-fellow="${esc(u.id)}" novalidate>
+      ${pauses.length ? `<div class="card card-pad form"><h2>Leave so far</h2>${pauses.map((p, i) => `<label class="check"><input type="checkbox" name="keep" value="${i}" data-act-change="time-exams" checked>${esc(monthLabel(p.from, true))}, ${esc(ibPlural(p.months, "month"))}</label>`).join("")}<div class="hint">Untick to remove.</div></div>` : ""}
+      <div class="card card-pad form"><h2>${pauses.length ? "Add more leave" : "Leave"}</h2>
+        <div class="field-row"><div class="field"><label for="tm-from">First month away</label><select id="tm-from" name="from" data-act-change="time-exams"><option value="">Select…</option>${months.map((k) => `<option value="${k}">${esc(monthLabel(k, true))}</option>`).join("")}</select></div>
+        <div class="field"><label for="tm-n">How long</label><select id="tm-n" name="n">${nums(24, 1, 3)}</select></div></div></div>
+      ${examChoice(u, w)}
+      <div class="card card-pad form"><h2>Extra time</h2><div class="field"><label for="tm-extra">Added at the end of training</label><select id="tm-extra" name="extra">${nums(24, 0, w.extra)}</select><div class="hint">Moves the project deadline and adds a summative at the end. Targets stay the same.</div></div></div>
+      <div class="notice bad hidden" data-form-error></div>
+      <div class="form-actions"><button type="button" class="btn" ${navAttr(`#/fellow/${u.id}/rotations`)}>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form>`;
+}
+const TRAINING_SUBMIT = {
+  async time(form) {
+    const u = userById(form.dataset.fellow), plan = rotaPlan(u.id) || {}, fd = new FormData(form);
+    const old = cleanPauses(plan.pauses);
+    const keep = new Set(fd.getAll("keep").map(Number));
+    const pauses = old.filter((p, i) => keep.has(i)).map((p) => ({ from: p.from, months: p.months }));
+    const from = String(fd.get("from") || "");
+    if (from) {
+      const add = { from, months: Number(fd.get("n")) };
+      if (pauses.some((p) => from < pauseEnd(p) && p.from < pauseEnd(add))) { formError(form, "That overlaps leave already recorded."); return; }
+      pauses.push(add);
+    }
+    const extraMonths = Number(fd.get("extra")) || 0;
+    const before = trainingWindow(u, S.cur);
+    const sittings = !pauses.length ? [] : (S.cur.exams || []).map((x) => ({ exam: x.id, month: String(fd.get(`exam_${x.id}`) ?? ((before.sittings.find((s) => s.exam === x.id) || {}).month || "")) })).filter((s) => s.month);
+    const same = (a, b) => JSON.stringify(a.map((s) => `${s.exam}:${s.month}`).sort()) === JSON.stringify(b.map((s) => `${s.exam}:${s.month}`).sort());
+    if (same(sittings, before.sittings) && JSON.stringify(cleanPauses(pauses)) === JSON.stringify(old.map((p) => ({ from: p.from, months: p.months }))) && extraMonths === before.extra) { formError(form, "Nothing has changed."); return; }
+    const end = new Date(monthStop({ start: before.start, pauses: cleanPauses(pauses) }, before.base + extraMonths).getTime() - DAY_MS);
+    if (!(await askConfirm(`Save this for ${u.name}? Training will end ${fmtDate(toISO(end))}. They and their supervisors will be told.`, { ok: "Save" }))) return;
+    await S.store.setDoc("rota", u.id, { fellowId: u.id, viewers: [...(u.supervisorIds || [])], pauses: cleanPauses(pauses), extraMonths, sittings, timing: { at: nowIso(), by: S.me.id, byName: S.me.name } });
+    S.route.form = false;
+    toast("Saved. Due dates are up to date.");
+    go(`#/fellow/${u.id}/rotations`);
+  }
+};
+
+/* ---------- finishing ---------- */
+const TRAINING_ACTIONS = {
+  async "complete-fellow"(el) {
+    const u = userById(el.dataset.id);
+    if (!u) return;
+    if (!(await askConfirm(`Mark ${u.name} as completed? They leave the cohort and keep a read-only portfolio.`, { ok: "Mark as completed" }))) return;
+    await S.store.updateUser(u.id, { completedAt: nowIso() });
+    toast(`${u.name} has completed the fellowship.`);
+    render();
+  },
+  async "uncomplete-fellow"(el) {
+    const u = userById(el.dataset.id);
+    if (!u || !(await askConfirm(`Bring ${u.name} back into the cohort? They'll be able to add to their portfolio again.`, { ok: "Bring back" }))) return;
+    await S.store.updateUser(u.id, { completedAt: null });
+    toast(`${u.name} is back in the cohort.`);
+    render();
+  }
+};
+function completedCard(u) {
+  if (!u || u.role !== "fellow" || u.active === false) return "";
+  const done = !!u.completedAt;
+  return `<div class="card card-pad" style="margin-top:14px"><h2>${done ? "Completed the fellowship" : "Finishing"}</h2>
+    <p class="muted small" style="margin:6px 0 12px">${done ? `Since ${esc(fmtDate(toISO(new Date(u.completedAt))))}. They can open and download their portfolio, but not change it.` : "When training is over and the final outcome is recorded, mark them as completed. They leave the cohort and keep a read-only portfolio."}</p>
+    <div class="btn-row"><button type="button" class="btn btn-sm" data-act="${done ? "uncomplete-fellow" : "complete-fellow"}" data-id="${esc(u.id)}">${done ? "Bring back" : "Mark as completed"}</button><button type="button" class="btn btn-sm" ${navAttr(`#/fellow/${u.id}`)}>Open portfolio</button></div></div>`;
+}
+
+/* ---------- end-of-year reports, one per supervisor ---------- */
+/* Newer reviews keep a report under each supervisor's id; before version 0.22.0 there was one for all. */
+function reportsOf(r) {
+  const out = Object.values(r.supervisors || {});
+  if (r.supervisor && !out.some((x) => x.by === r.supervisor.by)) out.push(r.supervisor);
+  return out.sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+}
+const myReport = (r) => reportsOf(r).find((x) => x.by === S.me.id) || null;
+const reportsMissing = (r) => (r.viewers || []).filter((id) => !reportsOf(r).some((x) => x.by === id));
+
+/* ---------- which quarter a formative is for ---------- */
+function quarterField(who, form, req) {
+  const win = trainingWindow(who, S.cur);
+  if (!win.started) return "";
+  const it = evalF(who).reqs.find((x) => x.req.kind === "quarterly" && x.req.formId === form.id);
+  const covered = it ? it.covered : new Set();
+  const last = Math.min(Math.round(win.months / 3) - 1, Math.floor(Math.min(win.monthsElapsed, win.months - 0.01) / 3));
+  const all = [...Array(last + 1).keys()];
+  const chosen = Number.isInteger(req.quarter) ? req.quarter : (all.find((q) => !covered.has(q)) ?? last);
+  const span = (q) => `${MONTH_SHORT[monthStart(win, q * 3).getMonth()]} to ${monthLabel(monthKey(quarterLastDay(win, q)))}`;
+  return `<div class="field"><label for="f-quarter">Which quarter is this for? <span class="req-star">*</span></label><select id="f-quarter" name="__quarter">${all.map((q) => `<option value="${q}" ${q === chosen ? "selected" : ""}>${esc(quarterName(win, q))} (${esc(span(q))})${covered.has(q) && q !== req.quarter ? " · done" : ""}</option>`).join("")}</select><div class="hint">A late one still counts for its own quarter.</div></div>`;
+}
 
 /* =====================================================================
    PHASE 2: cohort grid and flags
@@ -6703,9 +6993,9 @@ function flagsFor(f, ev) {
     if (n >= msfMin(m)) add("warning", `MSF ready to release (${n} responses)`, `#/msf/${m.id}`);
   });
   // One month before the end of each training year, if no MSF has been released that year.
-  if (msfOpen() && S.cur.msf && S.cur.msf.perYear && ev.win.started && !ev.win.finished) {
-    const yStart = addMonths(ev.win.start, (ev.win.year - 1) * 12);
-    const yEnd = addMonths(ev.win.start, Math.min(ev.win.year * 12, ev.win.months));
+  if (msfOpen() && !ev.win.paused && ev.win.monthNo <= ev.win.base && S.cur.msf && S.cur.msf.perYear && ev.win.started && !ev.win.finished) {
+    const yStart = monthStart(ev.win, (ev.win.year - 1) * 12);
+    const yEnd = monthStop(ev.win, Math.min(ev.win.year * 12, ev.win.months));
     const now = new Date();
     const released = S.msf.some((m) => m.fellowId === f.id && m.status === "released" && m.release && new Date(m.release.at) >= yStart);
     const pt = ((S.cur.reviews || {}).points || []).find((x) => x.atMonth === ev.win.year * 12 || x.atMonth === ev.win.months);
@@ -6723,7 +7013,7 @@ function flagsFor(f, ev) {
   const oldReq = S.assessments.filter((a) => a.fellowId === f.id && a.status === "requested" && daysSince(a.updatedAt) > DAYS_WAITING_FLAG);
   if (oldReq.length) add("warning", `${oldReq.length} assessment request${oldReq.length === 1 ? "" : "s"} waiting over ${DAYS_WAITING_FLAG} days`, `${base}/assess`);
   const reviews = S.reviews.filter((r) => r.fellowId === f.id);
-  ((S.cur.reviews || {}).points || []).forEach((p) => {
+  reviewPoints(f).forEach((p) => {
     const due = reviewDue(f, p);
     const r = reviews.find((x) => x.pointId === p.id);
     if (!r && due.date <= todayISO()) add("warning", `${p.name} due ${fmtDate(due.date)}, not started`, `${base}/reviews`);
@@ -6958,24 +7248,24 @@ function viewMyRota(u, self) {
       return `<li class="rota-row ${m.current ? "now" : ""} ${m.past ? "past" : ""}"><span class="rota-month">${esc(monthLabel(m.key))}</span><span class="rota-block ${away ? "away" : ""}">${esc(blk.name)}</span><span class="rota-tags">${tags}</span></li>`;
     }).join("");
     const first = ms[0], last = ms[ms.length - 1];
-    return `<div class="card"><div class="card-head"><h2>Year ${y}</h2><span class="muted">${esc(monthLabel(first.key))} to ${esc(monthLabel(last.key))}</span></div>
+    return `<div class="card"><div class="card-head"><h2>${(y - 1) * 12 >= ev.win.base ? "Extra time" : `Year ${y}`}</h2><span class="muted">${esc(monthLabel(first.key))} to ${esc(monthLabel(last.key))}</span></div>
       ${reqLine ? `<div class="rota-req">${reqLine}</div>` : ""}<ul class="list rota-list">${rows}</ul></div>`;
   }).join("");
   const now = ev.nowBlock;
   const nxt = nextAway(months);
   const head = whead({
     title: "Rotations", colour: WC.rota, kicker: self ? "This month" : `${u.name} · this month`,
-    big: now ? rotaBlock(S.cur, now.block).name : ev.win.started ? "Finished" : "Not started", bigText: true,
+    big: now ? rotaBlock(S.cur, now.block).name : ev.win.paused ? "On leave" : ev.win.started ? "Finished" : "Not started", bigText: true,
     sub: esc(nxt ? `Next: ${rotaBlock(S.cur, nxt.block).name}, ${monthLabel(nxt.key, true)}` : "No other blocks planned"),
-    acts: S.me.role === "pd" ? [act("grid", "Rotations grid", navAttr("#/rota"))] : []
+    acts: S.me.role === "pd" ? [act("grid", "Rotations grid", navAttr("#/rota")), u.completedAt ? null : act("cal", "Leave or extra time", navAttr(`#/fellow/${u.id}/time`))] : []
   });
-  return `${head}${rotaNotice(ev, self).replace(/<button class="btn btn-sm" data-act="nav" data-to="#\/rotations">See my plan<\/button>/, "")}<div class="stack" style="margin-top:16px">${cards || `<div class="card"><div class="empty">No training months yet.</div></div>`}</div>`;
+  return `${head}${rotaNotice(ev, self).replace(/<button class="btn btn-sm" data-act="nav" data-to="#\/rotations">See my plan<\/button>/, "")}<div class="stack" style="margin-top:16px">${timeCard(u)}${cards || `<div class="card"><div class="empty">No training months yet.</div></div>`}</div>`;
 }
 
 /* ---------- programme director / supervisor grid ---------- */
 function viewRota() {
   const pd = S.me.role === "pd";
-  const list = fellows().filter((f) => f.active !== false && (pd || (f.supervisorIds || []).includes(S.me.id)));
+  const list = fellows().filter((f) => isCurrentFellow(f) && (pd || (f.supervisorIds || []).includes(S.me.id)));
   const ays = academicYears(list);
   const nowAY = ayStartFor(new Date());
   if (!S.ui.rotaAY) S.ui.rotaAY = nowAY.getTime();
@@ -6999,10 +7289,11 @@ function viewRota() {
     const year = inAY[0].year;
     const gaps = rotaGaps(months, year);
     const unseen = new Set(unseenChanges(plan).map((c) => c.month));
-    return { f, year, gaps, cells: keys.map((k) => ({ k, m: byKey[k], unseen: unseen.has(k) })) };
+    return { f, year, gaps, cells: keys.map((k) => ({ k, m: byKey[k], unseen: unseen.has(k), leave: !byKey[k] && !!pauseOn(trainingWindow(f, S.cur), k) })) };
   }).filter(Boolean).sort((a, b) => a.year - b.year || a.f.name.localeCompare(b.f.name));
   const years = [...new Set(rows.map((r) => r.year))];
   const cell = (r, c) => {
+    if (!c.m && c.leave) return `<td><span class="rc leave" title="${esc(`${r.f.name}, ${monthLabel(c.k, true)}: on leave`)}">Leave</span></td>`;
     if (!c.m) return `<td class="rc-out" aria-label="Not in training"></td>`;
     const blk = rotaBlock(S.cur, c.m.block);
     const away = c.m.block && c.m.block !== def;
@@ -7047,16 +7338,16 @@ function formativeDue(list) {
     list.forEach((f) => {
       const ev = evalF(f);
       const it = ev.reqs.find((r) => r.req.kind === "quarterly" && r.req.formId === form.id);
-      if (!it || !ev.win.started || ev.win.finished) return;
+      if (!it || !ev.win.started || ev.win.finished || (ev.win.paused && !it.missing.length)) return;
       const qNow = Math.min(it.target - 1, Math.floor(ev.win.monthsElapsed / 3));
-      const open = [...Array(qNow + 1).keys()].find((q) => !it.covered.has(q) && !it.missing.includes(q));
+      const open = ev.win.paused ? null : [...Array(qNow + 1).keys()].find((q) => !it.covered.has(q) && !it.missing.includes(q));
       if (it.missing.length || open != null) out.push({ f, form, it, qNow: open != null ? open : qNow, ev });
     });
   });
   return out;
 }
 function formativeCard() {
-  const mine = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(S.me.id));
+  const mine = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(S.me.id));
   const due = formativeDue(mine);
   if (!due.length) return "";
   return `<div class="card"><div class="card-head"><h2>Quarterly formative assessments due</h2><span class="muted">${due.length}</span></div><ul class="list">${due.map((d) => {
@@ -7455,14 +7746,14 @@ function staffFellowCard(f, ev, mine, due) {
   if (crit.length > 1) chips.push(`<span class="w-cpill">+${crit.length - 1} more</span>`);
   if (!chips.length) chips.push(`<span class="w-cpill done">✓ Nothing waiting</span>`);
   const blk = ev.nowBlock ? rotaBlock(S.cur, ev.nowBlock.block).name : "";
-  const sub = [ev.win.started ? (ev.win.years > 1 ? `Year ${ev.win.year}` : `Month ${ev.win.monthNo}`) : "Not started", blk].filter(Boolean).join(" · ");
+  const sub = [ev.win.started ? (ev.win.years > 1 ? ev.win.paused ? "On leave" : ev.win.monthNo > ev.win.base ? "Extra time" : `Year ${ev.win.year}` : `Month ${ev.win.monthNo}`) : "Not started", ev.win.paused ? "" : blk].filter(Boolean).join(" · ");
   return `<div class="w-card stacked person" style="--c:#FFFFFF" data-card="fellow-${esc(f.id)}"><button class="w-cardlink" ${navAttr(`#/fellow/${f.id}`)} aria-label="Open ${esc(f.name)}"></button>
     <span class="l"><span class="w-pid"><span class="w-pav" aria-hidden="true">${esc(initials(f.name))}</span><span><b class="t">${esc(f.name.replace(/^Dr /, ""))}</b><small>${esc(sub)}</small></span></span></span>
     <span class="r"><b class="t num">${fromThem.length}</b><small>to sign off</small></span>
     <span class="w-foot">${chips.join("")}</span></div>`;
 }
 function viewSupHome() {
-  const mine = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(S.me.id));
+  const mine = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(S.me.id));
   const q = queueEntries("mine"), todo = assessToDo(), ready = msfReady("mine"), revs = reviewsForMe();
   const waiting = q.length + todo.length + ready.length + revs.length;
   const oldest = q.length ? Math.max(...q.map(waitDays)) : 0;
@@ -7476,6 +7767,7 @@ function viewSupHome() {
   const cards = rows.map(({ f, ev }) => staffFellowCard(f, ev, q, due)).join("");
   const other = [
     ...todo.map((a) => `<button class="w-row" ${navAttr(`#/assessment/${a.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">${esc(formAbbr(a.formId))}</span><span class="w-row-m"><span class="w-row-t">${esc(formById(S.cur, a.formId).name)} · ${esc(userName(a.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">Requested ${esc(fmtDate((a.request || {}).date))}</span></span></button>`),
+    ...ratersToApprove().map((g) => `<button class="w-row" ${navAttr(`#/msf/${g.m.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">MSF</span><span class="w-row-m"><span class="w-row-t">Approve ${ibPlural(g.list.length, "rater")} · ${esc(userName(g.m.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">Emails go out once you approve</span></span></button>`),
     ...ready.map((m) => `<button class="w-row" ${navAttr(`#/msf/${m.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">MSF</span><span class="w-row-m"><span class="w-row-t">Multi-source feedback · ${esc(userName(m.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">${msfResponseCount(m.id)} responses · ready to release</span></span></button>`),
     ...revs.map((r) => `<button class="w-row" ${navAttr(`#/review/${r.id}`)}><span class="w-tile plain">${icon("star", 22)}</span><span class="w-row-m"><span class="w-row-t">${esc(r.title)}</span><span class="w-row-s">${esc(userName(r.fellowId))} · your report</span></span></button>`)
   ];
@@ -7505,7 +7797,8 @@ function quarterLane(list, ayStart) {
       const it = ev.reqs.find((r) => r.req.kind === "quarterly");
       if (!it) return;
       const qi = quarterOf(ev.win, toISO(end));
-      if (qi == null) return;
+      // Someone whose quarters moved with leave has their own dates: listed under Coming up instead.
+      if (qi == null || toISO(quarterLastDay(ev.win, qi)) !== toISO(end)) return;
       total++;
       if (it.covered.has(qi)) done++;
       else if (it.missing.includes(qi)) missing.push({ f, ev, qi });
@@ -7559,10 +7852,14 @@ function comingUp(list) {
   if (lr) rows.push(lr);
   if ((S.cur.exams || []).length && !examDateFor(ay.getFullYear())) rows.push(`<button class="w-row" ${navAttr("#/settings")}><span class="w-tile" style="--c:${WC.alarm}">${icon("cal", 20)}</span><span class="w-row-m"><span class="w-row-t">Set the ${esc(ayLabel(ay))} exam date</span><span class="w-row-s">Portfolios lock for a week from the exam, and summatives fall due</span></span></button>`);
   quarters.filter((q) => q.past && !q.missing.length && q.done < q.total).forEach((q) => {
-    const todo = list.filter(({ ev }) => { const it = ev.reqs.find((r) => r.req.kind === "quarterly"); const qi = quarterOf(ev.win, toISO(q.end)); return it && qi != null && !it.covered.has(qi); });
+    const todo = list.filter(({ ev }) => { const it = ev.reqs.find((r) => r.req.kind === "quarterly"); const qi = quarterOf(ev.win, toISO(q.end)); return it && qi != null && toISO(quarterLastDay(ev.win, qi)) === toISO(q.end) && !it.covered.has(qi); });
     rows.push(`<button class="w-row" ${navAttr("#/cohort")}><span class="w-tile" style="--c:${AREA.assessments.colour}">Q${q.k + 1}</span><span class="w-row-m"><span class="w-row-t">Quarter ${q.k + 1} formatives: ${todo.length} still to do</span><span class="w-row-s">Due ${esc(fmtDate(toISO(q.end)))} · ${esc(todo.map(({ f }) => firstName(f.name.replace(/^Dr /, ""))).join(", "))}</span></span><span class="w-row-r">${statusChip("overdue")}</span></button>`);
   });
   quarters.filter((q) => q.past).forEach((q) => q.missing.forEach(({ f, ev, qi }) => rows.push(`<button class="w-row" ${navAttr(`#/fellow/${f.id}/assess`)}><span class="w-tile" style="--c:${WC.log}">!</span><span class="w-row-m"><span class="w-row-t">${esc(f.name.replace(/^Dr /, ""))}: ${esc(quarterName(ev.win, qi).replace(/^Year (\d), q/, "year $1 q"))} formative missing</span><span class="w-row-s">Supervisor: ${esc((f.supervisorIds || []).map(userName).join(", ") || "none")}</span></span><span class="w-row-r">${statusChip("overdue")}</span></button>`)));
+  list.filter(({ ev }) => (ev.win.pauses || []).length).forEach(({ f, ev }) => {
+    const it = ev.reqs.find((r) => r.req.kind === "quarterly");
+    if (it && it.missing.length) rows.push(`<button class="w-row" ${navAttr(`#/fellow/${f.id}/assess`)}><span class="w-tile" style="--c:${WC.log}">!</span><span class="w-row-m"><span class="w-row-t">${esc(f.name.replace(/^Dr /, ""))}: ${esc(quarterName(ev.win, it.missing[0]).replace(/^Year (\d), q/, "year $1 q"))} formative missing</span><span class="w-row-s">Supervisor: ${esc((f.supervisorIds || []).map(userName).join(", ") || "none")}</span></span><span class="w-row-r">${statusChip("overdue")}</span></button>`);
+  });
   const next = quarters.find((q) => !q.past);
   if (next) {
     const days = Math.max(0, Math.round((next.end - new Date()) / 864e5));
@@ -7575,7 +7872,7 @@ function stuckBySigner() {
   const by = new Map();
   S.entries.filter(isStuck).forEach((e) => {
     const f = userById(e.fellowId);
-    if (!f || f.active === false) return;
+    if (!f || !isCurrentFellow(f)) return;
     const sid = e.signerId || (f.supervisorIds || [])[0] || "";
     if (!by.has(sid)) by.set(sid, { sid, list: [], fellows: new Set() });
     const g = by.get(sid); g.list.push(e); g.fellows.add(firstName(f.name.replace(/^Dr /, "")));
@@ -7597,7 +7894,7 @@ ${S.me.name}${prog.name ? `\n${prog.name}` : ""}
 Sent from ${BRAND.name}`;
 }
 function viewPdHome() {
-  const list = fellows().filter((f) => f.active !== false);
+  const list = fellows().filter(isCurrentFellow);
   const rows = list.map((f) => { const ev = evalF(f); return { f, ev, flags: flagsFor(f, ev), check: latestCheck(f.id) }; });
   const flags = rows.flatMap((r) => r.flags.map((x) => ({ ...x, f: r.f })));
   const important = flags.filter((x) => x.sev === "critical" && !/formative/i.test(x.text)).length;
@@ -7685,22 +7982,24 @@ function examBefore(dueISO) {
 }
 /* The summative(s) that fall due in a given review week for a fellow. */
 function lockPoints(u, L) {
-  return ((S.cur.reviews || {}).points || []).filter((p) => reviewDue(u, p).date === L.last);
+  return reviewPoints(u).filter((p) => reviewDue(u, p).date === L.last);
 }
 function outcomeRecorded(u, p) { return S.reviews.some((r) => r.fellowId === u.id && r.pointId === p.id && r.status !== "open"); }
 /* Is this fellow's portfolio locked today? Returns the week, or null. */
 function fellowLock(u) {
   if (!u || u.role !== "fellow") return null;
+  if (u.completedAt) return { done: true };
   const L = lockWeekOn();
   if (!L) return null;
   const w = trainingWindow(u, S.cur);
   if (!w.started || w.finished) return null;
   const pts = lockPoints(u, L);
-  if (pts.length && pts.every((p) => outcomeRecorded(u, p))) return null;
+  // Nothing of theirs is reviewed this week (a different start date, or leave): no need to lock.
+  if (!pts.length || pts.every((p) => outcomeRecorded(u, p))) return null;
   return L;
 }
 const myLock = () => (S.me && S.me.role === "fellow" ? fellowLock(S.me) : null);
-const lockText = (L) => `Your portfolio is locked for the end-of-year review. It opens again on ${fmtDate(L.unlock)}, or sooner once your outcome is recorded.`;
+const lockText = (L) => L.done ? "You've completed the fellowship, so your portfolio is now read-only. You can still open, print and download everything." : `Your portfolio is locked for the end-of-year review. It opens again on ${fmtDate(L.unlock)}, or sooner once your outcome is recorded.`;
 
 /* Fellows can't change their portfolio during the week: every write goes through the store,
    so the store refuses them there. Reviews (self-assessment, acknowledging the outcome) and
@@ -7721,26 +8020,28 @@ function guardStore(store) {
     store[k] = g;
   };
   LOCKED_METHODS.forEach((k) => wrap(k, () => true));
-  Object.keys(LOCKED_COLLECTIONS).forEach((k) => wrap(k, (a) => LOCKED_COLLECTIONS[k].includes(a[0])));
+  // After completing, only an outcome can still be acknowledged.
+  const done = () => { const L = myLock(); return !!L && L.done; };
+  Object.keys(LOCKED_COLLECTIONS).forEach((k) => wrap(k, (a) => LOCKED_COLLECTIONS[k].includes(a[0]) || (done() && !(a[0] === "reviews" && a[2] && a[2].ack))));
 }
 
 /* ---------- what each person sees ---------- */
 function lockView(L) {
-  return `${whead({ title: "Portfolio locked", colour: WC.alarm, compact: true })}
-  <div class="card card-pad lock-card"><span class="lock-ic" aria-hidden="true">${icon("lock", 26)}</span><h2>Review week</h2>
+  return `${whead({ title: L.done ? "Read-only" : "Portfolio locked", colour: WC.alarm, compact: true })}
+  <div class="card card-pad lock-card"><span class="lock-ic" aria-hidden="true">${icon("lock", 26)}</span><h2>${L.done ? "Fellowship completed" : "Review week"}</h2>
     <p class="muted" style="margin:6px 0 14px">${esc(lockText(L))}</p>
     <div class="btn-row"><button class="btn btn-primary" data-act="nav" data-to="#/home">Back to home</button><button class="btn" data-act="nav" data-to="#/reviews">Reviews</button></div></div>`;
 }
 function lockBar() {
   const L = myLock();
-  return L ? `<div class="lock-bar">${icon("lock", 17)}<span>Portfolio locked until ${esc(fmtDate(L.last))}</span></div>` : "";
+  return L ? `<div class="lock-bar">${icon("lock", 17)}<span>${L.done ? "Fellowship completed · read-only" : `Portfolio locked until ${esc(fmtDate(L.last))}`}</span></div>` : "";
 }
 /* Fellow home: the locked card in place of quick log, or a heads-up in the month before. */
 function fellowLockCard() {
   const L = myLock();
   if (!L) return "";
   return `<div class="w-card w-front" style="--c:${WC.alarm}" data-card="lock">
-    <div class="w-qhead"><span class="w-qt">Portfolio locked</span><span class="lock-ic sm" aria-hidden="true">${icon("lock", 20)}</span></div>
+    <div class="w-qhead"><span class="w-qt">${L.done ? "Fellowship completed" : "Portfolio locked"}</span><span class="lock-ic sm" aria-hidden="true">${icon("lock", 20)}</span></div>
     <p class="w-lockp">${esc(lockText(L))}</p>
     <button class="w-go" data-act="nav" data-to="#/reviews">Your reviews</button></div>`;
 }
@@ -7870,7 +8171,7 @@ function viewCertificate(u, self) {
   const prog = S.cur.programme || {};
   const ci = centreInfo();
   const w = trainingWindow(u, S.cur);
-  const yrs = prog.years || Math.round(w.months / 12);
+  const yrs = prog.years || Math.round(w.base / 12);
   const span = `${MONTH_LONG[w.start.getMonth()]} ${w.start.getFullYear()} to ${MONTH_LONG[w.lastDay.getMonth()]} ${w.lastDay.getFullYear()}`;
   return `${head}<style>@media print { @page { size: A4 landscape; margin: 10mm; } }</style>
   <article class="cert"><div class="cert-in">
@@ -7895,10 +8196,12 @@ function completionCard(u, self) {
 /* ---------- year in review ---------- */
 function yearWindow(u, n) {
   const w = trainingWindow(u, S.cur);
-  const start = addMonths(w.start, (n - 1) * 12);
-  const end = addMonths(w.start, Math.min(n * 12, w.months));
+  const start = monthStart(w, (n - 1) * 12);
+  const end = monthStop(w, n >= yearCount(w) ? w.months : n * 12);
   return { w, start, end, from: toISO(start), to: toISO(end) };
 }
+/* Training years to look back on. Extra time counts with the last year. */
+const yearCount = (w) => Math.max(1, Math.ceil(w.base / 12));
 function yearPoint(n) { return ((S.cur.reviews || {}).points || []).find((p) => p.atMonth === n * 12) || null; }
 function yearOutcome(u, n) {
   const p = yearPoint(n);
@@ -7921,7 +8224,7 @@ const yearTiles = (st) => [
 function yearTitle(st) { return st.done ? [`Year ${st.n},`, "done."] : [`Year ${st.n}`, "so far."]; }
 function viewYearReview(u, n, self) {
   const w = trainingWindow(u, S.cur);
-  const years = Math.max(1, Math.ceil(w.months / 12));
+  const years = yearCount(w);
   const back = fellowRoute(u, self, "reviews");
   if (!(n >= 1 && n <= years)) return `${whead({ title: "Year in review", colour: BRAND.colour, compact: true, back })}<div class="empty">That training year doesn't exist.</div>`;
   const st = yearStats(u, n);
@@ -7944,7 +8247,7 @@ function viewYearReview(u, n, self) {
 function yearDoneCard(u, self) {
   if (!self || completionReview(u)) return "";
   const w = trainingWindow(u, S.cur);
-  for (let n = Math.ceil(w.months / 12); n >= 1; n--) {
+  for (let n = yearCount(w); n >= 1; n--) {
     const r = yearOutcome(u, n);
     if (r && daysSince(r.outcome.at) <= 120) {
       return `<button class="k-yeardone" ${navAttr(fellowRoute(u, self, `year/${n}`))}>${kPouch(110, "#EBA26A", "yd-deco")}<b>Year ${n}, done.</b><span>See your year in review ›</span></button>`;
@@ -7955,7 +8258,7 @@ function yearDoneCard(u, self) {
 function yearReviewCard(u, self) {
   const w = trainingWindow(u, S.cur);
   if (!w.started) return "";
-  const years = Math.max(1, Math.ceil(w.months / 12));
+  const years = yearCount(w);
   const list = [...Array(years).keys()].map((i) => i + 1).filter((k) => k === 1 || w.monthsElapsed >= (k - 1) * 12);
   const cert = completionReview(u);
   return `<div class="card"><div class="card-head"><h2>Year in review</h2></div><div class="card-pad" style="padding-top:0"><div class="btn-row">
@@ -8390,6 +8693,10 @@ function inboxNeeds() {
   const me = S.me;
   if (!me) return [];
   const out = outboxNeeds(); // changes made offline that the server refused
+  if (me.role === "fellow" && me.completedAt) { // read-only: only an outcome still to read can need them
+    reviewsNeedingFellow().filter((r) => r.status === "final").forEach((r) => out.push({ colour: "ink", icon: "star", title: "Read your outcome", sub: r.title, go: "Open", to: `#/review/${r.id}`, n: 1 }));
+    return out;
+  }
   if (me.role === "fellow") {
     S.entries.filter((e) => e.fellowId === me.id && e.status === "returned")
       .sort((a, b) => String((b.signoff || {}).at || "").localeCompare(String((a.signoff || {}).at || "")))
@@ -8414,6 +8721,8 @@ function inboxNeeds() {
     return out;
   }
   if (curIsStale()) out.push({ colour: WC.alarm, icon: "refresh", title: "Programme setup needs updating", sub: "A newer version is ready.", go: "Update", act: "restore-cur", n: 1 });
+  if (me.role === "pd") fellows().filter(readyToComplete).forEach((f) => out.push({ colour: AREA.projects.colour, icon: "star", title: `${ibNoDr(f.name)} has finished`, sub: "Training is over and the final outcome is recorded.", go: "Complete", act: "complete-fellow", id: f.id, n: 1 }));
+  ratersToApprove().forEach((g) => out.push({ colour: AREA.assessments.colour, icon: "users", title: `Approve ${ibPlural(g.list.length, "feedback rater")}`, sub: `Suggested by ${userName(g.m.fellowId)}`, go: "Check", to: `#/msf/${g.m.id}`, n: 1 }));
   const q = queueEntries("mine"), todo = assessToDo(), ready = msfReady("mine"), revs = reviewsForMe();
   const n = q.length + todo.length + ready.length + revs.length;
   if (n) {
@@ -8441,7 +8750,12 @@ function inboxUpdates() {
     return ibGroupBy(((plan && plan.changes) || []).filter((c) => ibRecent(c.at) && c.by !== by), (c) => toISO(new Date(c.at)))
       .map((cs) => ({ at: ibLatest(cs.map((c) => c.at)), lines: changeLines(cs) })).filter((g) => g.lines.length);
   };
+  const timing = (f, own) => {
+    const t = (rotaPlan(f.id) || {}).timing;
+    if (t && t.by !== me.id && ibRecent(t.at)) out.push({ at: t.at, colour: WC.rota, icon: "cal", title: own ? "Your training dates changed" : `${ibNoDr(f.name)}’s training dates changed`, sub: `Training now ends ${fmtDate(toISO(trainingWindow(f, S.cur).lastDay))}`, to: own ? "#/rotations" : `#/fellow/${f.id}/rotations` });
+  };
   if (me.role === "fellow") {
+    timing(me, true);
     rotaChanges(me.id, me.id).forEach((g) => out.push({ at: g.at, colour: WC.rota, icon: "cal", title: "Your rotation plan changed", sub: g.lines.join(". "), to: "#/rotations" }));
     const signed = S.entries.filter((e) => e.fellowId === me.id && e.status === "signed" && e.signoff && e.signoff.decision === "signed" && ibRecent(e.signoff.at));
     ibGroupBy(signed, (e) => `${e.signoff.by}|${toISO(new Date(e.signoff.at))}`).forEach((es) => {
@@ -8463,6 +8777,7 @@ function inboxUpdates() {
     const mine = fellows().filter((f) => pd || (f.supervisorIds || []).includes(me.id));
     const ids = new Set(mine.map((f) => f.id));
     const name = (fid) => ibNoDr(userName(fid));
+    if (!pd) mine.forEach((f) => timing(f, false));
     if (!pd) mine.forEach((f) => rotaChanges(f.id, me.id).forEach((g) => out.push({ at: g.at, colour: WC.rota, icon: "cal", title: `${ibNoDr(f.name)}’s rotations changed`, sub: g.lines.join(". "), to: `#/fellow/${f.id}/rotations` })));
     const refl = S.assessments.filter((a) => a.assessorId === me.id && a.reflection && ibRecent(a.reflection.at));
     ibGroupBy(refl, (a) => `${a.fellowId}|${toISO(new Date(a.reflection.at))}`).forEach((as) => {
@@ -8476,8 +8791,8 @@ function inboxUpdates() {
       out.push({ at: r.self.at, colour: AREA.assessments.colour, icon: "star", title: `${name(r.fellowId)} added a self-review`, sub: r.title, to: `#/review/${r.id}` });
     });
     if (pd) {
-      S.reviews.filter((r) => seeReview(r) && r.supervisor && r.supervisor.by !== me.id && ibRecent(r.supervisor.at)).forEach((r) => {
-        out.push({ at: r.supervisor.at, colour: AREA.documents.colour, icon: "file", title: `${ibNoDr(r.supervisor.byName || userName(r.supervisor.by))} wrote a supervisor’s report`, sub: `${r.title} · ${name(r.fellowId)}`, to: `#/review/${r.id}` });
+      S.reviews.filter(seeReview).flatMap((r) => reportsOf(r).map((x) => ({ r, x }))).filter(({ x }) => x.by !== me.id && ibRecent(x.at)).forEach(({ r, x }) => {
+        out.push({ at: x.at, colour: AREA.documents.colour, icon: "file", title: `${ibNoDr(x.byName || userName(x.by))} wrote a supervisor’s report`, sub: `${r.title} · ${name(r.fellowId)}`, to: `#/review/${r.id}` });
       });
       S.reviews.filter((r) => seeReview(r) && r.ack && ibRecent(r.ack.at)).forEach((r) => {
         out.push({ at: r.ack.at, colour: AREA.projects.colour, icon: "check", title: `${name(r.fellowId)} acknowledged their outcome`, sub: r.title, to: `#/review/${r.id}` });
@@ -8595,7 +8910,7 @@ function trHomeMap() {
   let strips;
   if (me.role === "fellow") strips = [strip("Your year", "#1E1E1E", true), strip("Procedures", AREA.procedures.colour), strip("Assessments", AREA.assessments.colour), strip("Academic", AREA.academic.colour), strip("CPD", AREA.cpd.colour), strip("QI project", AREA.projects.colour), strip("Logbook", "#EE9F98"), `<span class="tr-strip quick">Quick log</span>`];
   else if (me.role === "supervisor") {
-    const names = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id)).map((f) => f.name.replace(/^Dr\.? /, "")).slice(0, 4);
+    const names = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(me.id)).map((f) => f.name.replace(/^Dr\.? /, "")).slice(0, 4);
     strips = [strip("Sign-offs", "#1E1E1E", true), ...(names.length ? names : ["Your fellows"]).map((n) => strip(n, "#FFFFFF"))];
   } else strips = [strip("Cohort", "#1E1E1E", true), strip("Sign-offs", "#EE9F98"), strip("Rotations", WC.rota), strip("People", "#E2DED2")];
   return `<div class="tr-map"><div class="tr-bar"><span class="tr-me">${esc(initials(me.name))}</span><span class="tr-ic"><i>${icon("inbox", 18)}</i><small>Inbox</small></span><span class="tr-ic"><i>${icon("sliders", 18)}</i><small>Settings</small></span></div><div class="tr-strips">${strips.join("")}</div></div>`;
@@ -8645,7 +8960,7 @@ function tourScreens() {
     install
   ].filter(Boolean);
   if (me.role === "supervisor") {
-    const n = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id)).length;
+    const n = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(me.id)).length;
     return [
       { art: "welcome", title: "Welcome to Kangaroo", text: n
         ? `${hi} Kangaroo is where you follow your ${n === 1 ? "fellow" : `${n} fellows`}. Sign off their work and see how they're doing.`
@@ -8658,7 +8973,7 @@ function tourScreens() {
     ].filter(Boolean);
   }
   // Counted from People: who has joined (active), and who is invited but hasn't joined yet.
-  const nf = fellows().filter((f) => f.active !== false).length;
+  const nf = fellows().filter(isCurrentFellow).length;
   const ns = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length;
   const joinedEmails = new Set(S.users.map((u) => lower(u.email)));
   const waiting = (S.invites || []).filter((i) => !joinedEmails.has(lower(i.email)) && ["fellow", "supervisor"].includes(i.role)).length;
@@ -8783,7 +9098,7 @@ function setupSteps() {
         text: "Kangaroo collects feedback on each teaching session for you.", demo: "teaching", ack: "Got it" }
     ];
   } else if (me.role === "supervisor") {
-    const mine = fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(me.id));
+    const mine = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(me.id));
     const signed = S.entries.some((e) => e.signoff && e.signoff.by === me.id);
     const formative = S.assessments.some((a) => a.assessorId === me.id && a.form && formHasCheck(formById(S.cur, a.formId)));
     steps = [
@@ -8806,8 +9121,8 @@ function setupSteps() {
     const joined = new Set(S.users.map((u) => lower(u.email)));
     const invitedRole = (r) => (S.invites || []).filter((i) => i.role === r && !joined.has(lower(i.email))).length;
     const nSup = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length, iSup = invitedRole("supervisor");
-    const nFel = fellows().filter((f) => f.active !== false).length, iFel = invitedRole("fellow");
-    const gaps = fellows().filter((f) => f.active !== false).filter((f) => { const ev = evalF(f); return ev.win.started && !ev.win.finished && rotaGaps(ev.rotaMonths, ev.win.year).length; }).length;
+    const nFel = fellows().filter(isCurrentFellow).length, iFel = invitedRole("fellow");
+    const gaps = fellows().filter(isCurrentFellow).filter((f) => { const ev = evalF(f); return ev.win.started && !ev.win.finished && rotaGaps(ev.rotaMonths, ev.win.year).length; }).length;
     const proj = (S.cur.projects || []).find((p) => p.required);
     const dl = proj ? projectDeadline(proj, { months: ((S.cur.tracks || [])[0] || { months: 24 }).months, start: new Date(2000, (((S.cur.programme || {}).yearStartMonth || 9) - 1), 1) }) : null;
     const dlName = dl && proj ? ((proj.milestones.find((m) => m[0] === dl.step) || [])[1] || "") : "";
@@ -9324,8 +9639,8 @@ function view(r) {
     case "tfresults": return viewTfResults(p[1]);
     case "queue": return viewQueue();
     case "review-next": r.form = true; return viewReviewNext();
-    case "fellows": return viewCohort(fellows().filter((f) => f.active !== false && (f.supervisorIds || []).includes(S.me.id)), { pd: false });
-    case "cohort": return viewCohort(fellows().filter((f) => f.active !== false), { pd: true });
+    case "fellows": return viewCohort(fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(S.me.id)), { pd: false });
+    case "cohort": return viewCohort(fellows().filter(isCurrentFellow), { pd: true });
     case "fellow": {
       const u = userById(p[1]);
       if (!u) return `${whead({ title: "Fellow not found", colour: WC.people, compact: true })}<div class="empty">Fellow not found.</div>`;
@@ -9342,6 +9657,7 @@ function view(r) {
       }
       if (tab === "curriculum") return viewCoverage(u, false);
       if (tab === "rotations") return viewMyRota(u, false);
+      if (tab === "time") { r.form = true; return viewTimeForm(u); }
       if (tab === "year") return viewYearReview(u, Number(p[3]), false);
       if (tab === "certificate") return viewCertificate(u, false);
       return viewDashboard(u, false);
@@ -9567,10 +9883,9 @@ const GROUP_AREA = { procedures: "procedures", assessments: "assessments", exams
 const fellowRoute = (u, self, route) => (self ? `#/${route}` : `#/fellow/${u.id}/${route}`);
 /* The next end-of-year summative still to come, with days to go. */
 function nextSummative(u) {
-  const cfg = S.cur.reviews || { points: [] };
   const today = parseISO(todayISO());
   const done = (p) => S.reviews.some((r) => r.fellowId === u.id && r.pointId === p.id && r.status !== "open");
-  const list = (cfg.points || []).map((p) => ({ p, due: reviewDue(u, p) })).sort((a, b) => a.due.date.localeCompare(b.due.date));
+  const list = reviewPoints(u).map((p) => ({ p, due: reviewDue(u, p) })).sort((a, b) => a.due.date.localeCompare(b.due.date));
   const next = list.find((x) => !done(x.p) && parseISO(x.due.date) >= today) || list.find((x) => !done(x.p));
   if (!next) return null;
   const days = Math.round((parseISO(next.due.date) - today) / 864e5);
@@ -9615,9 +9930,9 @@ function fellowCards(u, ev, self) {
   const sm = nextSummative(u);
   const check = latestCheck(u.id);
   cards.push({
-    key: "year", title: !w.started ? "Not started" : w.finished ? "Finished" : w.years > 1 ? `Year ${w.year}` : "Training", colour: WC.year, dark: true,
-    pill: checkPill(check), lsub: w.started && !w.finished ? `Month ${w.monthNo} of ${w.months}` : "",
-    big: sm ? (sm.days === 0 ? "Today" : `${sm.days} day${sm.days === 1 ? "" : "s"}`) : "Done", rsub: sm ? (sm.days < 0 ? `${sm.p.name} was due ${fmtDate(sm.due.date)}` : `to the ${sm.p.name.replace(/^End of /, "end of ").replace(/ summative assessment$/, " summative")}`) : "All summatives recorded",
+    key: "year", title: !w.started ? "Not started" : u.completedAt ? "Completed" : w.finished ? "Finished" : w.paused ? "On leave" : w.monthNo > w.base ? "Extra time" : w.years > 1 ? `Year ${w.year}` : "Training", colour: WC.year, dark: true,
+    pill: checkPill(check), lsub: !w.started || w.finished ? "" : w.paused ? `Back ${monthLabel(pauseEnd(w.paused), true)}` : w.monthNo > w.base ? `Month ${w.monthNo - w.base} of ${w.extra}` : `Month ${w.monthNo} of ${w.base}`,
+    big: sm ? (sm.days === 0 ? "Today" : sm.days < 0 ? "Due" : `${sm.days} day${sm.days === 1 ? "" : "s"}`) : "Done", rsub: sm ? (sm.days < 0 ? `${sm.p.name} was due ${fmtDate(sm.due.date)}` : `to the ${sm.p.name.replace(/^End of /, "end of ").replace(/ summative assessment$/, " summative")}`) : "All summatives recorded",
     to: to("reviews")
   });
   // 2. Procedures
@@ -9658,6 +9973,8 @@ function fellowCards(u, ev, self) {
   // 7. Logbook
   const all = ev.entries.length;
   cards.push({ key: "log", title: "Logbook", colour: WC.log, pill: ev.returned ? `<span class="w-cpill bad">${ev.returned} returned</span>` : ev.pending ? `<span class="w-cpill">${ev.pending} waiting</span>` : "", big: fmtNum(all), rsub: `entr${all === 1 ? "y" : "ies"} in your logbook`.replace("your", self ? "your" : "the"), to: to("log") });
+  // After completing, nothing is waiting or due: just the record.
+  if (u.completedAt) cards.forEach((x) => { if (x.key !== "cpd") x.pill = ""; if (x.key === "year") { x.big = "Done"; x.rsub = `Completed ${fmtDate(toISO(new Date(u.completedAt)))}`; } });
   return cards;
 }
 function quickLogCard(u) {
@@ -9679,6 +9996,7 @@ function openItems(ev) {
     .sort((a, b) => inMotion(a) - inMotion(b) || (sev[a.rating] ?? 6) - (sev[b.rating] ?? 6) || ((a.target ? a.count / a.target : 0) - (b.target ? b.count / b.target : 0)));
 }
 function stillToClose(u, ev, self) {
+  if (u.completedAt) return "";
   const items = openItems(ev);
   const all = S.ui.showAllOpen;
   const shown = all ? items : items.slice(0, 6);
@@ -9691,7 +10009,7 @@ function recentActivity(u, self) {
   return wSection("Recent activity", "", `<div class="w-list">${list.length ? list.map((e) => wEntryRow(e)).join("") : `<div class="w-empty">${self ? "Your pouch is empty. Log your first procedure, case or session with Quick log." : "Nothing logged yet."}</div>`}</div>`);
 }
 function fellowShortcuts(u, ev, self) {
-  const docs = documentStatuses(S.cur, ev.entries).filter((d) => d.doc.required && !d.ok).length;
+  const docs = u.completedAt ? 0 : documentStatuses(S.cur, ev.entries).filter((d) => d.doc.required && !d.ok).length;
   const revs = self ? reviewsNeedingFellow().length : 0;
   const rota = self ? (unseenChanges(ev.plan).length ? 1 : 0) : 0;
   const to = (r) => navAttr(fellowRoute(u, self, r));
@@ -9729,7 +10047,7 @@ function viewArea(u, key, self) {
   const items = cfg.groups.flatMap((g) => (ev.groups.find((x) => x.id === g) || { items: [] }).items);
   const p = sumProgress(items), a = areaRating(items);
   const w = ev.win;
-  const kick = `${w.started && !w.finished && w.years > 1 ? `Year ${w.year} · ` : ""}${cfg.kicker}`;
+  const kick = `${w.started && !w.finished && w.years > 1 && !w.paused && w.monthNo <= w.base ? `Year ${w.year} · ` : ""}${cfg.kicker}`;
   const sub = [`${fmtNum(p.done)} of ${fmtNum(p.target)} signed off`, p.pending ? `${fmtNum(p.pending)} awaiting sign-off` : ""].filter(Boolean).join(" · ");
   const acts = [
     ...(self ? cfg.acts.map(([ic, l, r]) => act(ic, l, navAttr(r))) : []),
@@ -9996,12 +10314,12 @@ function viewQueue() {
 
 /* ---------- People (PD) ---------- */
 /* All of a fellow's records are in memory, so they can be moved to new supervisors together. */
-const recordsLoaded = () => SHARED_COLS.filter((c) => c !== "msfRaters").every((c) => S.loaded && S.loaded.has(c));
+const recordsLoaded = () => SHARED_COLS.every((c) => S.loaded && S.loaded.has(c));
 /* Fellows with records their current supervisors can't see (for example moved before version 0.20.0). */
 function unshared() {
   if (S.me.role !== "pd" || !recordsLoaded()) return [];
   const all = allRecords();
-  return fellows().filter((f) => f.active !== false).map((f) => ({ f, n: sharePlan(f.id, f.supervisorIds, all).length })).filter((x) => x.n);
+  return fellows().filter(isCurrentFellow).map((f) => ({ f, n: sharePlan(f.id, f.supervisorIds, all).length })).filter((x) => x.n);
 }
 function unsharedNotice() {
   const list = unshared();
@@ -10024,18 +10342,20 @@ function viewPeople() {
     <div class="row-main"><div class="row-title">${esc(u.name)}${u.active === false ? ' <span class="muted small">(deactivated)</span>' : ""}</div>
     <div class="row-sub">${esc(u.email)}${u.role === "fellow" ? ` · Supervisors: ${esc((u.supervisorIds || []).map(userName).join(", ") || "none")}` : ""}</div>
     ${startDateOff(u) ? `<div class="row-sub" style="color:var(--warning-ink);font-weight:700">! Starts ${esc(fmtDate(u.startDate))}, not 1 ${esc(MONTH_LONG[(((S.cur.programme || {}).yearStartMonth || 9) - 1)])}: all their dates follow this</div>` : ""}</div><div class="row-side muted">›</div></li>`;
-  const section = (r, label) => { const l = byRole(r); return `<div class="card"><div class="card-head"><h2>${label}</h2><span class="muted">${l.length}</span></div>${l.length ? `<ul class="list">${l.map(personRow).join("")}</ul>` : `<div class="empty">None yet.</div>`}</div>`; };
+  const done = S.users.filter((u) => u.role === "fellow" && u.completedAt && u.active !== false).sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)));
+  const doneCard = done.length ? `<div class="card"><div class="card-head"><h2>Completed fellows</h2><span class="muted">${done.length}</span></div><ul class="list">${done.map(personRow).join("")}</ul></div>` : "";
+  const section = (r, label) => { const l = byRole(r).filter((u) => !done.includes(u)); return `<div class="card"><div class="card-head"><h2>${label}</h2><span class="muted">${l.length}</span></div>${l.length ? `<ul class="list">${l.map(personRow).join("")}</ul>` : `<div class="empty">None yet.</div>`}</div>`; };
   const invCard = S.store.mode === "firebase" ? `<div class="card"><div class="card-head"><h2>Invited, not yet joined</h2><span class="muted">${invites.length}</span></div>${invites.length ? `<ul class="list">${invites.map((i) => `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)} · ${esc(ROLE_NAME[i.role])} · ${esc(inviteEmailState(i))}</div></div>
       <div class="rater-actions"><button class="btn btn-sm" data-act="invite-message" data-email="${esc(i.email)}">Copy invitation</button>${mailUrl() ? `<button class="btn btn-sm" data-act="invite-resend" data-email="${esc(i.email)}">${i.emailStatus === "sent" ? "Email again" : "Send email"}</button>` : ""}<button class="btn btn-sm btn-danger" data-act="delete-invite" data-email="${esc(i.email)}">Cancel</button></div></li>`).join("")}</ul>` : `<div class="empty">No outstanding invitations.</div>`}</div>` : "";
-  const active = S.users.filter((u) => u.active !== false);
+  const active = S.users.filter((u) => u.active !== false && !u.completedAt);
   const head = whead({
     title: "People", colour: WC.people, kicker: (S.cur.programme || {}).name || "Programme", big: String(active.length), unit: " people",
-    sub: esc(`${S.users.filter((u) => u.role === "fellow" && u.active !== false).length} fellows · ${S.users.filter((u) => u.role === "supervisor" && u.active !== false).length} supervisors`),
+    sub: esc(`${fellows().filter(isCurrentFellow).length} fellows · ${S.users.filter((u) => u.role === "supervisor" && u.active !== false).length} supervisors`),
     tab: { label: "Add person", right: invites.length ? `${invites.length} invited` : "", attrs: navAttr("#/people/new"), icon: "userplus" },
     acts: [act("userplus", "Add person", navAttr("#/people/new")), act("grid", "Cohort", navAttr("#/cohort")), act("cal", "Rotations", navAttr("#/rota")), act("cog", "Settings", navAttr("#/settings"))]
   });
   return `${head}${staleCurNotice()}${unsharedNotice()}
-    <div class="stack">${section("fellow", "Fellows")}${section("supervisor", "Supervisors")}${section("pd", "Programme directors")}${invCard}</div>`;
+    <div class="stack">${section("fellow", "Fellows")}${section("supervisor", "Supervisors")}${section("pd", "Programme directors")}${doneCard}${invCard}</div>`;
 }
 function viewPersonForm(id) {
   const u = id ? userById(id) : null;
@@ -10061,7 +10381,7 @@ function viewPersonForm(id) {
     </div>
     <div class="notice bad hidden" data-form-error></div>
     <div class="form-actions"><button type="button" class="btn" data-act="nav" data-to="#/people">Cancel</button><button type="submit" class="btn btn-primary">${u ? "Save" : S.store.mode === "firebase" ? (mailUrl() ? "Send invitation" : "Save invitation") : "Add"}</button></div>
-  </form>`;
+  </form>${completedCard(u)}`;
 }
 
 /* ---------- Settings (PD) ---------- */
@@ -10330,6 +10650,7 @@ async function onClick(ev) {
     if (UPDATE_ACTIONS[act]) { await UPDATE_ACTIONS[act](el); return; }
     if (INBOX_ACTIONS[act]) { await INBOX_ACTIONS[act](el); return; }
     if (SAFE_ACTIONS[act]) { await SAFE_ACTIONS[act](el); return; }
+    if (TRAINING_ACTIONS[act]) { await TRAINING_ACTIONS[act](el); return; }
     if (act === "open-anyway") { S.shown = true; render(); return; }
     if (act === "reload") { location.reload(); return; }
     if (OUTBOX_ACTIONS[act]) { await OUTBOX_ACTIONS[act](el); return; }
@@ -10517,6 +10838,7 @@ async function onSubmit(ev) {
   btns.forEach((b) => (b.disabled = true));
   try {
     if (ASSESS_SUBMIT[kind]) { await ASSESS_SUBMIT[kind](form, ev); return; }
+    if (TRAINING_SUBMIT[kind]) { await TRAINING_SUBMIT[kind](form, ev); return; }
     if (P3_SUBMIT[kind]) { await P3_SUBMIT[kind](form, ev); return; }
     if (TF_SUBMIT[kind]) { await TF_SUBMIT[kind](form, ev); return; }
     if (P2_SUBMIT[kind]) { await P2_SUBMIT[kind](form, ev); return; }
@@ -10647,6 +10969,7 @@ function onChange(ev) {
   if (t.matches("[data-quick]")) { S.ui.quickType = t.value; try { safeStorage().setItem("neo-quick", t.value); } catch (e) { /* ignore */ } return; }
   if (t.matches("[data-attach-input]")) { handleAttachInput(t); return; }
   const act = t.dataset.actChange;
+  if (act === "time-exams") { toggleTimeExams(t.closest("form")); return; }
   if (t.id === "f-docType") { // some documents have to be renewed, so they need an expiry date
     const need = docExpires(t.value), lab = $('label[for="f-expiry"]');
     if (lab) lab.innerHTML = need ? `Expiry date <span class="req-star">*</span>` : "Expiry date (if any)";
