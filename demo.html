@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KAQxXS9UDK3K/E4PG5u4q85TsNiK4Hk0Y58CcnMATWA=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lDqegSvJTBmbh0ufyFWtos9KCvvxLcDDBfdTvX1yI74=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="demo.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -1235,6 +1235,8 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 .many-open:focus-visible { outline: 3px solid var(--text); outline-offset: -2px; }
 .many-bar .btn { flex: 1; }
 .many-bar .btn[disabled] { opacity: 0.55; }
+
+.rater-row .hist-t { font-weight: 500; display: block; overflow: visible; -webkit-line-clamp: none; line-height: 1.4; }
 
 </style>
 </head>
@@ -3525,7 +3527,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.24.0 (logbook download, drafts and handover)";
+const APP_VERSION = "0.25.0 (new addresses, review lock and history)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3619,7 +3621,9 @@ class DemoStore {
     }
     if (!this.db || !this.db.users) this.db = buildDemoData();
   }
+  /* What a director changed is kept with the change itself (see history.js). */
   save() {
+    if (this.note) { this.coll("history").push({ ...this.note, id: uidGen() }); this.note = null; }
     try { this.ls.setItem(this.key, JSON.stringify(this.db)); } catch (e) { /* storage full or blocked */ }
     this.listeners.forEach((fn) => fn());
   }
@@ -3650,7 +3654,7 @@ class DemoStore {
     const e = clone(entry);
     e.updatedAt = nowIso();
     if (!e.id) {
-      e.id = uidGen();
+      e.id = e.newId || uidGen(); delete e.newId;
       e.fellowId = me.id;
       e.createdAt = e.updatedAt;
       this.db.entries.push(e);
@@ -3699,6 +3703,16 @@ class DemoStore {
   }
   async deleteInvite() {}
   async resendInvite() {}
+  async moveInvite() {}
+  /* Nobody signs in with an email address in the demo, so a new one is saved straight away. */
+  async changeEmail(password, to) { Object.assign(this.db.users.find((u) => u.id === this.me().id), { email: lower(to), updatedAt: nowIso() }); this.save(); return "done"; }
+  async emailConfirmed() { return "done"; }
+  async askEmailChange(id, to) { Object.assign(this.db.users.find((u) => u.id === id), { email: lower(to), updatedAt: nowIso() }); this.save(); return "done"; }
+  watchEmailChanges(cb) { cb([]); return () => {}; }
+  async setLocks(list) { list.forEach(({ id, lockFrom, lockUntil }) => { const u = this.db.users.find((x) => x.id === id); if (u) Object.assign(u, { lockFrom, lockUntil }); }); this.save(); }
+  async markInvites() {}
+  newId() { return uidGen(); }
+  async history(n, about) { return clone(this.coll("history").filter((x) => !about || x.about === about)).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, n); }
   async updateUser(id, patch) {
     const u = this.db.users.find((x) => x.id === id);
     if (!u) throw new Error("User not found");
@@ -3714,7 +3728,7 @@ class DemoStore {
   }
   async saveCurriculum(cur) { this.db.curriculum = clone(cur); this.save(); }
   watchCentre(cb) { return this.sub(() => cb(clone(this.db.centre || {}))); }
-  watchExams(cb) { return this.sub(() => cb(clone(this.db.exams || {}))); }
+  watchExams(cb) { return this.sub(() => cb(clone(this.db.exams || {}), true)); }
   watchConfig(name, cb) { return this.sub(() => cb(clone(this.db[`cfg_${name}`] || {}))); }
   async saveConfig(name, data) { this.db[`cfg_${name}`] = { ...clone(data), updatedAt: nowIso() }; this.save(); }
   async setups() { return clone(this.db.setupHistory || []); }
@@ -3863,10 +3877,11 @@ class FirebaseStore {
      for the server. With no connection (or a very slow one) the app carries on after a few seconds
      instead of hanging. The change is also noted in the outbox (outbox.js), so that if the server
      refuses it later the person is told and nothing they wrote is lost. */
-  async commit(steps) {
+  async commit(main) {
     const uid = this.auth.currentUser ? this.auth.currentUser.uid : null;
     if (!uid && navigator.onLine === false) throw new Error("No connection.");
-    const settled = this.run(steps).then(() => undefined);
+    const steps = this.withNote(main);
+    const settled = this.runNoted(main, steps);
     const WAIT = {};
     const r = navigator.onLine === false ? WAIT : await Promise.race([settled, new Promise((res) => setTimeout(() => res(WAIT), 4000))]);
     if (r !== WAIT) return undefined;
@@ -3876,6 +3891,21 @@ class FirebaseStore {
     noteQueued();
     return undefined;
   }
+  /* What a director changed goes in the same write as the change (see history.js), so there is never one without the other. */
+  withNote(steps) {
+    const note = this.note;
+    this.note = null;
+    return note ? [...steps, { t: "set", path: `history/${this.newId("history")}`, data: note }] : steps;
+  }
+  /* Rules older than 0.25.0 refuse the history. That mustn't stop the director, so the change goes through and Settings says so. */
+  async runNoted(main, steps) {
+    try { await this.run(steps); if (steps !== main) S.historyOff = false; } catch (e) {
+      if (steps === main || !e || e.code !== "permission-denied") throw e;
+      await this.run(main);
+      S.historyOff = true;
+    }
+  }
+  newId(name) { return this.F.doc(this.col(name)).id; }
   col(path) { return this.F.collection(this.db, path); }
 
   onAuth(cb) {
@@ -3891,6 +3921,7 @@ class FirebaseStore {
         if (snap.exists()) {
           const me = { id: user.uid, ...snap.data() };
           if (me.active === false) { this.forget(); return cb({ status: "inactive", authUser: user }); }
+          if (user.emailVerified && user.email && lower(user.email) !== lower(me.email)) this.syncEmail(user).catch((e) => console.warn("new address not saved yet", e));
           return cb({ status: "ready", me });
         }
         const email = lower(user.email);
@@ -3902,7 +3933,7 @@ class FirebaseStore {
           status: "needsProfile",
           authUser: { uid: user.uid, email, displayName: user.displayName || "" },
           emailVerified: !!user.emailVerified,
-          invite: inv.exists() ? inv.data() : null,
+          invite: inv.exists() && [null, undefined, user.uid].includes(inv.data().usedBy) ? inv.data() : null,
           canBootstrap: !boot.exists()
         });
       } catch (err) {
@@ -3926,8 +3957,41 @@ class FirebaseStore {
   async resetPassword(email) { await this.A.sendPasswordResetEmail(this.auth, lower(email)); }
   async signOut() { await this.A.signOut(this.auth); if (this.forgotten) location.reload(); }
 
+  /* ----- a new email address (account.js) ----- */
+  /* Firebase sends a link to the new address. The address changes when that link is opened. */
+  async changeEmail(password, to) {
+    const A = this.A, u = this.auth.currentUser;
+    await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, password));
+    await A.verifyBeforeUpdateEmail(u, lower(to));
+    return "sent";
+  }
+  /* Has the link been opened? "signin": yes, and Firebase wants them to sign in again. "done": yes. "no": not yet. */
+  async emailConfirmed() {
+    const u = this.auth.currentUser;
+    if (!u) return "signin";
+    try { await u.reload(); } catch (e) { if (/user-token-expired|invalid-user-token|user-not-found/.test((e && e.code) || "")) return "signin"; throw e; }
+    if (lower(u.email) === lower(S.me && S.me.email)) return "no";
+    await this.syncEmail(u);
+    return "done";
+  }
+  /* Everything belongs to the account, not the address, so only the profile needs the new one. */
+  async syncEmail(user) {
+    await user.getIdToken(true); // so the rules see the new address
+    await this.run([{ t: "update", path: `users/${user.uid}`, data: { email: lower(user.email), updatedAt: nowIso() } }]);
+  }
+  /* For someone who can't get into the old address: the email service makes the change. */
+  async askEmailChange(id, to) {
+    const u = userById(id);
+    await this.commit([{ t: "set", path: `emailChanges/${id}`, data: { name: u.name, from: lower(u.email), to: lower(to), status: "pending", error: null, by: this.auth.currentUser.uid, byName: S.me.name, createdAt: nowIso() } }]);
+    this.pingMail();
+    return "asked";
+  }
+  watchEmailChanges(cb) {
+    return this.F.onSnapshot(this.col("emailChanges"), (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => { console.warn("emailChanges", e); cb([]); });
+  }
+
   async redeemInvite(authUser, invite, name) {
-    await this.F.setDoc(this.ref(`users/${authUser.uid}`), {
+    const profile = { t: "set", path: `users/${authUser.uid}`, data: {
       name: name || invite.name || authUser.email,
       email: lower(authUser.email),
       role: invite.role,
@@ -3936,7 +4000,10 @@ class FirebaseStore {
       startDate: invite.startDate ?? null,
       active: true,
       createdAt: nowIso()
-    });
+    } };
+    const used = { t: "update", path: `invites/${lower(authUser.email)}`, data: { usedBy: authUser.uid, usedAt: nowIso() } };
+    // Rules older than 0.25.0 don't let someone joining mark their invitation as used.
+    try { await this.run([profile, used]); } catch (e) { if (!e || e.code !== "permission-denied") throw e; await this.run([profile]); }
   }
   async bootstrap(authUser, name) {
     const b = this.F.writeBatch(this.db);
@@ -3988,10 +4055,11 @@ class FirebaseStore {
     const e = clone(entry);
     e.updatedAt = nowIso();
     if (!e.id) {
+      const nid = e.newId || this.newId("entries"); delete e.newId;
       e.fellowId = this.auth.currentUser.uid;
       e.createdAt = e.updatedAt;
-      const r = this.F.doc(this.col("entries")); await this.commit([{ t: "set", path: `entries/${r.id}`, data: e }]);
-      return r.id;
+      await this.commit([{ t: "set", path: `entries/${nid}`, data: e }]);
+      return nid;
     }
     const id = e.id;
     delete e.id;
@@ -4027,7 +4095,7 @@ class FirebaseStore {
 
   async createPerson(p) {
     const email = lower(p.email);
-    await this.F.setDoc(this.ref(`invites/${email}`), {
+    const main = [{ t: "set", path: `invites/${email}`, data: {
       email, name: p.name, role: p.role,
       supervisorIds: p.role === "fellow" ? (p.supervisorIds || []) : [],
       track: p.role === "fellow" ? (p.track || null) : null,
@@ -4035,10 +4103,25 @@ class FirebaseStore {
       createdAt: nowIso(), createdBy: this.auth.currentUser.uid,
       // The email service (if set up) emails the invitation and marks it sent.
       emailStatus: "pending", sendCount: 0
-    });
+    } }];
+    await this.runNoted(main, this.withNote(main));
     this.pingMail();
     return "invited";
   }
+  /* The same invitation, sent to the right address. */
+  async moveInvite(from, to) {
+    const inv = S.invites.find((i) => lower(i.email) === lower(from));
+    if (!inv) throw new Error("That invitation isn't there any more.");
+    const { id, error, emailError, emailSentAt, ...rest } = inv;
+    const main = [
+      { t: "set", path: `invites/${lower(to)}`, data: { ...rest, email: lower(to), emailStatus: "pending", sendCount: 0 } },
+      { t: "delete", path: `invites/${lower(from)}` }
+    ];
+    await this.runNoted(main, this.withNote(main));
+    this.pingMail();
+  }
+  /* Invitations from before 0.25.0 weren't marked as used when the person joined. */
+  async markInvites(list) { await this.run(list.map((x) => ({ t: "update", path: `invites/${lower(x.email)}`, data: { usedBy: x.uid, usedAt: nowIso() } }))); }
   async resendInvite(email) {
     await this.commit([{ t: "update", path: `invites/${lower(email)}`, data: { emailStatus: "resend", emailError: null } }]);
     this.pingMail();
@@ -4089,8 +4172,16 @@ class FirebaseStore {
   async saveConfig(name, data) { await this.commit([{ t: "set", path: `config/${name}`, data: { ...clone(data), updatedAt: nowIso(), updatedBy: this.auth.currentUser.uid } }]); }
   async setups() { const d = await this.fromServer("config/setupHistory"); return (d && d.items) || []; }
   async keepSetup(item) { await this.commit([{ t: "set", path: "config/setupHistory", data: { items: addSetup(await this.setups(), item) } }]); }
+  /* The second answer says whether the server has told us, or this device just doesn't know yet. */
   watchExams(cb) {
-    return this.F.onSnapshot(this.ref("config/exams"), (s) => cb(s.exists() ? s.data() : {}), () => cb({}));
+    return this.F.onSnapshot(this.ref("config/exams"), (s) => cb(s.exists() ? s.data() : {}, s.exists() || !(s.metadata && s.metadata.fromCache)), () => cb({}, false));
+  }
+  /* When each fellow's portfolio is locked, kept on their profile for the security rules (lock.js). */
+  async setLocks(list) { await this.run(list.map(({ id, lockFrom, lockUntil }) => ({ t: "update", path: `users/${id}`, data: { lockFrom, lockUntil } }))); }
+  async history(n, about) {
+    const F = this.F, c = this.col("history");
+    const qs = await F.getDocs(about ? F.query(c, F.where("about", "==", about)) : F.query(c, F.orderBy("at", "desc"), F.limit(n)));
+    return qs.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, n);
   }
   async saveExams(x) {
     await this.commit([{ t: "set", path: "config/exams", data: { dates: x.dates || {}, updatedAt: nowIso(), updatedBy: this.auth.currentUser.uid } }]);
@@ -4717,7 +4808,7 @@ async function obArrived(it) {
 }
 
 /* ---------- what the person sees ---------- */
-const OB_KIND = { entries: "entry", assessments: "assessment", msf: "feedback round", msfInvites: "feedback request", projects: "project details", files: "attachment", reviews: "review", rota: "rotation plan", tfSessions: "feedback link", users: "person", invites: "invitation", config: "settings" };
+const OB_KIND = { entries: "entry", assessments: "assessment", msf: "feedback round", msfInvites: "feedback request", projects: "project details", files: "attachment", reviews: "review", rota: "rotation plan", tfSessions: "feedback link", emailChanges: "email change", users: "person", invites: "invitation", config: "settings" };
 function obInfo(it) {
   const o = it.steps[0], [col, id] = o.path.split("/"), d = o.data || {};
   const cur = col === "entries" ? S.entries.find((e) => e.id === id) : col === "assessments" ? S.assessments.find((a) => a.id === id) : null;
@@ -4729,13 +4820,15 @@ function obInfo(it) {
   else if (col === "assessments") name = formById(S.cur, d.formId || (cur && cur.formId)).name || name;
   else if (col === "files") name = d.name || name;
   let why = "It was refused when your phone reconnected.";
-  if (whole) {
+  const L = myLock();
+  if (L && !L.done && !isDecision) why = `It arrived during review week, when portfolios are locked. Send it again from ${fmtDate(L.unlock)}.`;
+  else if (whole) {
     const signer = d.signerId ? userById(d.signerId) : null;
     if (cur && cur.status === "signed") why = "It was signed off before your change arrived, so it can't be edited now.";
     else if (d.signerId && (!signer || signer.active === false)) why = `${signer ? signer.name : "The person you chose"} can no longer sign off. Choose someone else and send it again.`;
     else why = "Your supervisors or access changed while you were offline. Check it and send it again.";
   } else if (isDecision) why = cur && cur.status !== "pending" ? "It had already been signed off or returned." : "The entry changed before your decision arrived.";
-  return { o, col, id, d, cur, whole, isDecision, name, why, canOpen: !!whole && S.me.role === "fellow" && !(cur && cur.status === "signed") };
+  return { o, col, id, d, cur, whole, isDecision, name, why, canOpen: !!whole && S.me.role === "fellow" && !L && !(cur && cur.status === "signed") };
 }
 /* An attachment that belongs to a refused entry is shown with it, not on its own. */
 function obShown() {
@@ -5044,6 +5137,7 @@ async function makeBackup(withFiles) {
     }
     if (missed) out.filesMissing = missed;
   }
+  try { out.history = await S.store.history(100000); } catch (e) { out.historyMissing = true; }
   await deliverFile(new Blob([JSON.stringify(out)], { type: "application/json" }), `kangaroo-backup-${todayISO()}${withFiles ? "-with-files" : ""}.json`);
   try { safeStorage().setItem(BACKUP_KEY, todayISO()); } catch (e) { /* ignore */ }
 }
@@ -6658,21 +6752,23 @@ function attachSectionHTML(et, existing, again) {
     <div data-attach-list>${attachListHTML()}</div>
     <label class="btn btn-sm" style="margin-top:10px">Add photo or PDF<input type="file" accept="image/*,application/pdf" multiple data-attach-input hidden></label></div>`;
 }
+const MAX_ATTACH = 6; // the security rules check each one
 function refreshAttach() { const el = $("[data-attach-list]"); if (el) el.innerHTML = attachListHTML(); }
 async function handleAttachInput(input) {
   const files = [...(input.files || [])];
   input.value = "";
   for (const f of files) {
+    if (S.attach.existing.filter((x) => !S.attach.removed.has(x.id)).length + S.attach.pending.length >= MAX_ATTACH) { toast(`Up to ${MAX_ATTACH} files on one entry.`); break; }
     try { const p = await processUpload(f); S.attach.pending.push({ ...p, tmpId: uidGen() }); refreshAttach(); } catch (e) { toast(e.message); }
   }
 }
 /* Upload pending files for an entry and return its final attachment list. */
-async function commitAttachments(viewers, signerId) {
+async function commitAttachments(viewers, signerId, entryId) {
   const a = S.attach || { existing: [], removed: new Set(), pending: [] };
   const kept = a.existing.filter((f) => !a.removed.has(f.id));
   const added = [];
   for (const f of a.pending) {
-    const id = await S.store.createDoc("files", { fellowId: S.me.id, viewers, signerId: signerId || null, name: f.name, type: f.type, size: f.size, data: f.data });
+    const id = await S.store.createDoc("files", { fellowId: S.me.id, entryId, viewers, signerId: signerId || null, name: f.name, type: f.type, size: f.size, data: f.data });
     added.push({ id, name: f.name, type: f.type, size: f.size });
   }
   return { list: [...kept, ...added], removedIds: [...a.removed] };
@@ -6892,6 +6988,7 @@ const P3_SUBMIT = {
       snapshot: makeSnapshot(evalF(fellow))
     });
     toast("Outcome recorded");
+    setTimeout(syncLocks, 300); // their portfolio opens again
     refreshSoon();
   },
   async "review-ack"(form) {
@@ -8223,6 +8320,291 @@ function handoverCard(u) {
 }
 
 /* =====================================================================
+   A NEW EMAIL ADDRESS. Every record belongs to the person's account, not
+   to their address, so nothing moves when the address changes.
+   - Someone who can still sign in changes it themselves: they give their
+     password, then open a link sent to the new address.
+   - For someone who can't, a director asks for the change and the email
+     service makes it, telling both addresses.
+   - A wrong address on an invitation is corrected on the People page.
+   ===================================================================== */
+const okEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+/* Invitations nobody has used yet. */
+function openInvites() {
+  const joined = new Set(S.users.map((u) => lower(u.email)));
+  return (S.invites || []).filter((i) => !i.usedBy && !joined.has(lower(i.email)));
+}
+function emailProblem(to, old, exceptInvite) {
+  if (!okEmail(to)) return "Enter a valid email address.";
+  if (to === lower(old)) return "That's the address already in use.";
+  if (S.users.some((u) => lower(u.email) === to)) return "Someone in the programme already uses that address.";
+  if (openInvites().some((i) => lower(i.email) === to && lower(i.email) !== exceptInvite)) return "There's already an invitation for that address.";
+  return "";
+}
+const emailField = (id, label, hint) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="email" name="to" autocomplete="off" autocapitalize="off" spellcheck="false" required>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+const sheetButtons = (ok) => `<div class="notice bad hidden" data-form-error></div><div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close-sheet-btn">Cancel</button><button type="submit" class="btn btn-primary">${ok}</button></div>`;
+
+/* ---------- their own ---------- */
+function openMyEmail() {
+  const live = S.store.mode === "firebase";
+  S.sheet = `<h2>Change your email</h2><p class="muted" style="margin:0 0 14px">You sign in with ${esc(S.me.email)}. Everything else stays as it is.</p>
+    <form class="form" data-form="my-email" novalidate>${emailField("em-to", "New email address", live ? "We'll send it a link to confirm it's yours." : "")}
+      ${live ? `<div class="field"><label for="em-pw">Your password</label><input id="em-pw" type="password" name="password" autocomplete="current-password" required></div>` : ""}
+      ${sheetButtons(live ? "Send the link" : "Save")}</form>`;
+  renderSheet();
+}
+function openEmailSent(to) {
+  S.sheet = `<h2>Check your email</h2><p style="margin:0 0 10px">We've sent a link to <b>${esc(to)}</b>. Open it to confirm the address, then come back here.</p>
+    <p class="muted small" style="margin:0 0 14px">Nothing changes until you open it. If it hasn't come in a few minutes, check spam and that the address is right.</p>
+    <div class="btn-row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet-btn">Later</button><button class="btn btn-primary" data-act="email-check" data-to="${esc(to)}">I've opened it</button></div>`;
+  renderSheet();
+}
+
+/* ---------- a director, for someone else ---------- */
+const emailChangeOf = (id) => (S.emailChanges || []).find((x) => x.id === id) || null;
+function emailCard(u) {
+  if (!u || !S.me || u.id === S.me.id || u.active === false) return "";
+  const c = emailChangeOf(u.id), can = S.store.mode === "demo" || !!mailUrl(), first = firstName(u.name);
+  const slow = c && c.status === "pending" && Date.now() - new Date(c.createdAt).getTime() > 15 * 6e4;
+  const state = !c ? "" : c.status === "pending" ? `<div class="notice ${slow ? "warn" : ""}" style="margin-bottom:12px">${slow ? `<b>Still waiting to change it to ${esc(c.to)}.</b> The email service may need its new script: see the setup guide.` : `Changing it to <b>${esc(c.to)}</b>. This takes up to 5 minutes.`}</div>`
+    : c.status === "failed" ? `<div class="notice bad" style="margin-bottom:12px"><b>Couldn't change it to ${esc(c.to)}.</b> ${esc(c.error || "Try again.")}</div>`
+      : c.status === "done" && lower(u.email) === lower(c.to) ? `<p class="small" style="margin:0 0 12px">Changed from ${esc(c.from)} on ${esc(fmtDate(toISO(new Date(c.doneAt || c.createdAt))))}. ${esc(first)} can tap Forgot password if they need a new one.</p>` : "";
+  return `<div class="card card-pad" style="margin-top:14px" data-email-card="${esc(u.id)}"><h2>Email address</h2><p class="muted small" style="margin:6px 0 12px">${esc(first)} can change their own from the account menu. Change it here only if they can no longer sign in.${can ? "" : " This needs the email service: see Settings."}</p>${state}
+    ${can && !(c && c.status === "pending" && !slow) ? `<button type="button" class="btn btn-sm" data-act="email-for" data-id="${esc(u.id)}">Change their email</button>` : ""}</div>`;
+}
+/* The person page holds a form, so it isn't redrawn when news arrives: only this card is. */
+function refreshEmailCard() {
+  const el = $("[data-email-card]");
+  if (el) el.outerHTML = emailCard(userById(el.dataset.emailCard));
+}
+function openEmailFor(id) {
+  const u = userById(id);
+  if (!u) return;
+  S.sheet = `<h2>Change ${esc(firstName(u.name))}'s email</h2><p class="muted" style="margin:0 0 14px">Now ${esc(u.email)}. Check with ${esc(firstName(u.name))} first: whoever has the new address can sign in as them. Both addresses are told.</p>
+    <form class="form" data-form="email-for" data-id="${esc(id)}" novalidate>${emailField("ef-to", "New email address")}
+      <div class="field"><label for="ef-to2">Type it again</label><input id="ef-to2" type="email" name="to2" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>${sheetButtons("Change it")}</form>`;
+  renderSheet();
+}
+
+/* ---------- a wrong address on an invitation ---------- */
+function openInviteEmail(email) {
+  const i = openInvites().find((x) => lower(x.email) === lower(email));
+  if (!i) return;
+  S.sheet = `<h2>Correct the address</h2><p class="muted" style="margin:0 0 14px">${esc(i.name)} was invited at ${esc(i.email)}. That invitation stops working and a new one goes to the right address.</p>
+    <form class="form" data-form="invite-email" data-email="${esc(i.email)}" novalidate>${emailField("ie-to", "Right email address")}${sheetButtons(mailUrl() ? "Send again" : "Save")}</form>`;
+  renderSheet();
+}
+
+const ACCOUNT_ACTIONS = {
+  "my-email"() { openMyEmail(); },
+  "email-for": (el) => openEmailFor(el.dataset.id),
+  "invite-email": (el) => openInviteEmail(el.dataset.email),
+  async "email-check"(el) {
+    const to = el.dataset.to, r = await S.store.emailConfirmed();
+    if (r === "no") { toast("Not confirmed yet. Open the link in the email first."); return; }
+    if (r === "signin") {
+      S.ui.signinEmail = to; S.ui.authTab = "signin";
+      if (S.me) await S.store.signOut();
+      render();
+      toast("Address confirmed. Sign in with it and your usual password.");
+      return;
+    }
+    closeSheet();
+    toast("Your new address is saved.");
+  }
+};
+const ACCOUNT_SUBMIT = {
+  async "my-email"(form) {
+    const fd = new FormData(form), to = lower(String(fd.get("to") || "").trim()), bad = emailProblem(to, S.me.email);
+    if (bad) { formError(form, bad); return; }
+    if (S.store.mode === "firebase") {
+      if (navigator.onLine === false) { formError(form, "You need a connection to change your email."); return; }
+      if (!fd.get("password")) { formError(form, "Enter your password."); return; }
+      try { await S.store.changeEmail(String(fd.get("password")), to); } catch (e) {
+        if (/invalid-credential|wrong-password/.test((e && e.code) || "")) { formError(form, "That password isn't right."); return; }
+        throw e;
+      }
+      openEmailSent(to);
+      return;
+    }
+    await S.store.changeEmail("", to);
+    closeSheet();
+    toast("Saved. In the real app you'd confirm it from an email first.");
+  },
+  async "email-for"(form) {
+    const u = userById(form.dataset.id), fd = new FormData(form), to = lower(String(fd.get("to") || "").trim()), bad = emailProblem(to, u.email);
+    if (bad) { formError(form, bad); return; }
+    if (to !== lower(String(fd.get("to2") || "").trim())) { formError(form, "The two addresses don't match."); return; }
+    if (navigator.onLine === false) { formError(form, "You need a connection to do this."); return; }
+    const r = await S.store.askEmailChange(u.id, to);
+    S.route.form = false; closeSheet();
+    toast(r === "asked" ? "On its way. This takes up to 5 minutes." : "Saved");
+    refreshSoon();
+  },
+  async "invite-email"(form) {
+    const from = form.dataset.email, to = lower(String(new FormData(form).get("to") || "").trim()), bad = emailProblem(to, from);
+    if (bad) { formError(form, bad); return; }
+    if (navigator.onLine === false) { formError(form, "You need a connection to do this."); return; }
+    const i = S.invites.find((x) => lower(x.email) === lower(from));
+    await S.store.moveInvite(from, to);
+    openInviteMessage({ ...i, email: to }, true);
+  }
+};
+
+/* =====================================================================
+   HISTORY. What programme directors change, in plain words: people,
+   supervisors, rotations, leave, outcomes, settings and deletions.
+   Each line is written together with the change it describes (the store
+   adds it to the same write), and the security rules let nobody edit or
+   delete one. Sign-offs, assessments and reports aren't repeated here:
+   they already carry who did them and when.
+   ===================================================================== */
+const HIST_PAGE = 100;
+const histList = (l) => (l && l.length ? l.map(userName).join(", ") : "none");
+const histName = (id) => userName(id);
+const histMonth = (k) => monthLabel(k, true);
+
+/* What changed on a person, or null when nothing did. */
+function histPerson(id, p) {
+  const u = userById(id);
+  if (!u) return null;
+  if ("completedAt" in p) return p.completedAt ? `Marked ${u.name} as completed` : `Brought ${u.name} back into the cohort`;
+  const out = [], from = (label, a, b) => { if (a !== b) out.push(`${label} from ${a} to ${b}`); };
+  if ("name" in p) from("name", u.name, p.name);
+  if ("role" in p) from("role", ROLE_NAME[u.role].toLowerCase(), ROLE_NAME[p.role].toLowerCase());
+  if ("track" in p && p.track) { const t = (x) => (S.cur.tracks.find((y) => y.id === x) || {}).name || "none"; from("track", t(u.track), t(p.track)); }
+  if ("startDate" in p && p.startDate) from("start date", u.startDate ? fmtDate(u.startDate) : "none", fmtDate(p.startDate));
+  if ("supervisorIds" in p && !sameList(u.supervisorIds, p.supervisorIds || []) && (p.role || u.role) === "fellow") from("supervisors", histList(u.supervisorIds), histList(p.supervisorIds));
+  const access = "active" in p && (u.active !== false) !== (p.active !== false) ? (p.active === false ? "Removed" : "Gave back") : "";
+  const parts = [out.length ? `Changed ${u.name}: ${out.join("; ")}` : "", access ? `${access} ${u.name}'s access` : ""].filter(Boolean);
+  return parts.length ? parts.join(". ") : null;
+}
+function histExams(dates) {
+  const old = (S.exams && S.exams.dates) || {}, out = [];
+  uniq([...Object.keys(old), ...Object.keys(dates || {})]).sort().forEach((y) => {
+    const a = old[y], b = (dates || {})[y];
+    if (a === b) return;
+    const label = ayLabel(new Date(Number(y), 0, 1));
+    out.push(b ? `${label} exam date set to ${fmtDate(b)}${a ? ` (was ${fmtDate(a)})` : ""}` : `${label} exam date removed (was ${fmtDate(a)})`);
+  });
+  return out.length ? out.join("; ") : null;
+}
+const HIST_SETUP = { entryTypes: "logbook forms", assessmentForms: "assessment forms", assessmentScale: "assessment scale", assessmentScaleNote: "assessment scale", supervisionLevels: "supervision levels", academicTypes: "academic sessions", academicCounts: "academic targets", teachingTarget: "teaching target", teachingFeedback: "teaching feedback", coverage: "topic coverage", msf: "multi-source feedback", cpd: "CPD", rota: "rotation blocks" };
+function histSetup(next) {
+  const keys = uniq([...Object.keys(S.cur), ...Object.keys(next)]).filter((k) => JSON.stringify(S.cur[k]) !== JSON.stringify(next[k]) && !["schemaVersion", "version"].includes(k));
+  const names = uniq(keys.map((k) => HIST_SETUP[k] || k));
+  return `Changed the programme setup${names.length ? `: ${names.join(", ")}` : ""}`;
+}
+function histLeave(u, d) {
+  const w = trainingWindow(u, S.cur), out = [];
+  const key = (p) => `${p.from}:${p.months}`, had = w.pauses.map(key), now = (d.pauses || []).map(key);
+  (d.pauses || []).filter((p) => !had.includes(key(p))).forEach((p) => out.push(`leave from ${histMonth(p.from)}, ${ibPlural(p.months, "month")}`));
+  w.pauses.filter((p) => !now.includes(key(p))).forEach((p) => out.push(`removed leave from ${histMonth(p.from)}, ${ibPlural(p.months, "month")}`));
+  if ((d.extraMonths || 0) !== w.extra) out.push(`extra time ${d.extraMonths ? ibPlural(d.extraMonths, "month") : "removed"}`);
+  const sit = (l) => (l || []).map((s) => `${((S.cur.exams || []).find((x) => x.id === s.exam) || {}).name || "Exam"} in ${histMonth(s.month)}`).join(", ");
+  if (sit(w.sittings) !== sit(d.sittings)) out.push(sit(d.sittings) ? `exams: ${sit(d.sittings)}` : "exam choice removed");
+  return `Leave and extra time for ${u.name}: ${out.join("; ") || "saved again"}`;
+}
+/* A binned or live record, named the way the bin names it. */
+function histRecord(col, id) {
+  const d = [...(BIN[col] || []), ...(S[col] || [])].find((x) => x.id === id);
+  return d ? { d, text: `${histName(d.fellowId)}'s ${binKind({ col, d }).toLowerCase()} “${binTitle({ col, d })}”` } : null;
+}
+/* The store's methods that a director's decisions go through, and how to say each one. Null means nothing worth noting. */
+const HISTORY_OF = {
+  updateUser: (id, p) => { const text = histPerson(id, p); return text && { text, about: id }; },
+  createPerson: (p) => ({ text: `${S.store.mode === "demo" ? "Added" : "Invited"} ${p.name} (${lower(p.email)}) as ${ROLE_NAME[p.role].toLowerCase()}${p.role === "fellow" ? `, starting ${fmtDate(p.startDate)}, supervisors: ${histList(p.supervisorIds)}` : ""}` }),
+  deleteInvite: (email) => ({ text: `Cancelled the invitation for ${((S.invites || []).find((i) => lower(i.email) === lower(email)) || {}).name || "someone"} (${lower(email)})` }),
+  moveInvite: (from, to) => ({ text: `Corrected ${((S.invites || []).find((i) => lower(i.email) === lower(from)) || {}).name || "someone"}'s invitation address from ${lower(from)} to ${lower(to)}` }),
+  askEmailChange: (id, to) => ({ text: `${S.store.mode === "demo" ? "Changed" : "Asked to change"} ${histName(id)}'s email from ${lower((userById(id) || {}).email)} to ${lower(to)}`, about: id }),
+  handOver(fellowId, newSups, sups, items) {
+    const f = userById(fellowId), n = (c) => items.filter((x) => x.col === c).length;
+    const to = uniq(items.map((x) => x.patch.signerId || x.patch.assessorId || x.patch.guideId)).map(userName).join(" and ");
+    const work = [n("entries") ? ibPlural(n("entries"), "sign-off") : "", n("assessments") ? ibPlural(n("assessments"), "assessment") : "", n("projects") ? ibPlural(n("projects"), "project") : ""].filter(Boolean).join(", ");
+    return { text: `Handed over ${f.name}'s work: ${[newSups ? `supervisors from ${histList(f.supervisorIds)} to ${histList(newSups)}` : "", work ? `${work} to ${to}` : ""].filter(Boolean).join("; ")}`, about: fellowId };
+  },
+  reopen: (id) => { const r = histRecord("entries", id); return r && { text: `Reopened the sign-off of ${r.text}`, about: r.d.fellowId }; },
+  binDoc: (col, id) => { const r = histRecord(col, id); return r && { text: `Moved ${r.text} to the bin`, about: r.d.fellowId }; },
+  restoreDoc: (col, id) => { const r = histRecord(col, id); return r && { text: `Put back ${r.text} from the bin`, about: r.d.fellowId }; },
+  clearDocs(steps) {
+    const [col, id] = steps[0].path.split("/"), r = BIN_COLS.includes(col) ? histRecord(col, id) : null;
+    return r && { text: `Deleted ${r.text} for good${r.d.deletedAt && binAge(r.d) >= BIN_DAYS ? `, after ${BIN_DAYS} days in the bin` : ""}`, about: r.d.fellowId };
+  },
+  createDoc: (name, d) => (name === "reviews" ? { text: `Started ${histName(d.fellowId)}'s ${String(d.title || "review").toLowerCase()}`, about: d.fellowId } : null),
+  patchDoc(name, id, p) {
+    const r = name === "reviews" && p.outcome ? S.reviews.find((x) => x.id === id) : null;
+    if (!r) return null;
+    const was = r.outcome ? ibOutcomeName(r) : "", now = ibOutcomeName({ outcome: p.outcome });
+    return { text: was ? `Changed the outcome of ${histName(r.fellowId)}'s ${String(r.title).toLowerCase()} from ${was} to ${now}` : `Recorded the outcome of ${histName(r.fellowId)}'s ${String(r.title).toLowerCase()}: ${now}`, about: r.fellowId };
+  },
+  setDoc(name, id, d) {
+    if (name !== "rota") return null;
+    const u = userById(id);
+    if (d.timing) return { text: histLeave(u, d), about: id };
+    const c = d.changes && d.changes[d.changes.length - 1];
+    if (!c) return null;
+    const block = (b) => (b ? (rotaBlock(S.cur, b) || {}).name || b : "nothing");
+    return { text: `Changed ${u.name}'s rotation for ${histMonth(c.month)} from ${block(c.from)} to ${block(c.to)}`, about: id };
+  },
+  saveExams: (x) => { const text = histExams(x.dates); return text && { text: text.charAt(0).toUpperCase() + text.slice(1) }; },
+  saveCurriculum: (next) => ({ text: histSetup(next) }),
+  saveCentre(c) {
+    const ci = centreInfo(), out = [(c.name || "") !== (ci.name || "") ? `name to “${c.name || "none"}”` : "", (c.logo || "") !== (ci.logo || "") ? (c.logo ? "logo" : "logo (removed)") : ""].filter(Boolean);
+    return out.length ? { text: `Changed the centre's ${out.join(" and ")}` } : null;
+  },
+  saveConfig(name, data) {
+    if (name === "mail") return { text: data.url ? "Changed the email service address" : "Turned the email service off" };
+    if (name !== "deadlines") return null;
+    const out = (S.cur.projects || []).filter((p) => (data.items || {})[p.id]).map((p) => { const x = data.items[p.id]; return `${p.name}: ${((p.milestones || []).find((m) => m[0] === x.step) || [])[1] || x.step} by the end of month ${x.month}`; });
+    return { text: `Set the deadline for the ${out.join("; ")}` };
+  }
+};
+function keepHistory(store) {
+  Object.keys(HISTORY_OF).forEach((k) => {
+    if (typeof store[k] !== "function") return;
+    const fn = store[k].bind(store);
+    store[k] = async (...a) => {
+      let x = null;
+      if (S.me && S.me.role === "pd") { try { x = HISTORY_OF[k](...a); } catch (e) { console.warn("history", k, e); x = { text: `Made a change (${k})` }; } }
+      store.note = x ? { at: nowIso(), by: S.me.id, byName: S.me.name, text: x.text.slice(0, 1000), about: x.about || null } : null;
+      try { return await fn(...a); } finally { store.note = null; if (x) S.ui.hist = null; }
+    };
+  });
+}
+
+/* ---------- the page ---------- */
+async function loadHistory(key, n) {
+  const h = (S.ui.hist = { ...(S.ui.hist && S.ui.hist.key === key ? S.ui.hist : {}), key, n, busy: true });
+  try { h.items = await S.store.history(n, key === "all" ? null : key); h.failed = false; } catch (e) { console.warn("history", e); h.failed = true; }
+  h.busy = false;
+  if (S.ui.hist === h && S.route.name === "history") render();
+}
+function viewHistory(about) {
+  const u = about ? userById(about) : null, key = about || "all";
+  if (!S.ui.hist || S.ui.hist.key !== key || (S.lastHash !== location.hash && !S.ui.hist.busy)) loadHistory(key, HIST_PAGE);
+  const h = S.ui.hist, items = h.items || [];
+  const days = ibGroupBy(items, (x) => toISO(new Date(x.at)));
+  const time = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const list = days.map((l) => `<div class="card"><div class="card-head"><h2>${esc(fmtDate(toISO(new Date(l[0].at))))}</h2></div><ul class="list">${l.map((x) => `<li class="rater-row"><div class="row-main"><div class="row-title hist-t">${esc(x.text)}</div><div class="row-sub">${esc(time(x.at))} · ${esc(x.byName || userName(x.by))}</div></div></li>`).join("")}</ul></div>`).join("");
+  const body = h.failed && !items.length ? `<div class="card card-pad"><p class="muted" style="margin:0">Couldn't load the history. Check your connection${S.store.mode === "demo" ? "" : ", and that the latest security rules are published"}.</p></div>`
+    : !h.items ? `<div class="card card-pad"><p class="muted" style="margin:0">Loading…</p></div>`
+      : items.length ? list : `<div class="card"><div class="empty">Nothing yet. Changes appear here from now on.</div></div>`;
+  return `${whead({ title: "History", titleSub: u ? u.name : "", colour: WC.people, compact: true, back: u ? `#/person/${u.id}` : "#/settings", backLabel: u ? "Back" : "Back to settings" })}
+    <p class="page-lead">${u ? `What directors have changed for ${esc(u.name)}.` : "What directors have changed. Nobody can edit or delete it."}</p>
+    ${historyOffNotice()}<div class="stack">${body}</div>
+    ${!about && items.length >= h.n ? `<div class="btn-row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="history-more" ${h.busy ? "disabled" : ""}>Show earlier changes</button></div>` : ""}`;
+}
+function historyOffNotice() {
+  return S.historyOff ? `<div class="notice warn" style="margin-bottom:14px"><b>Changes aren't being kept.</b> Publish the latest security rules (version 0.25.0) to turn the history on.</div>` : "";
+}
+function historyCard() {
+  return `<div class="card card-pad"><h2>History</h2><p class="muted small" style="margin:6px 0 12px">Who changed what: people, rotations, outcomes, settings and deletions. Nobody can edit or delete it.</p>${historyOffNotice()}<button class="btn btn-sm" ${navAttr("#/history")}>Open history</button></div>`;
+}
+const HISTORY_ACTIONS = {
+  "history-more"() { const h = S.ui.hist; if (h && !h.busy) { loadHistory(h.key, h.n + HIST_PAGE); render(); } }
+};
+
+/* =====================================================================
    STAFF HOMES: the supervisor's home (one card per fellow, then "Review
    next"), the review-next sign-off flow, and the programme director's home
    (the year ahead, what's coming up, and sign-offs stuck with supervisors).
@@ -8451,8 +8833,7 @@ function viewPdHome() {
   const stuckN = stuck.reduce((s, g) => s + g.list.length, 0);
   const mineQ = navBadge("queue");
   const gaps = rows.filter((r) => r.ev.win.started && !r.ev.win.finished && rotaGaps(r.ev.rotaMonths, r.ev.win.year).length).length;
-  const joined = new Set(S.users.map((u) => lower(u.email)));
-  const invites = S.invites.filter((i) => !joined.has(lower(i.email))).length;
+  const invites = openInvites().length;
   const sups = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length;
   const cards = [
     { key: "cohort", title: "Cohort", colour: WC.year, dark: true, pill: checks.concerns ? `<span class="w-cpill warn">! ${checks.concerns} with concerns</span>` : flags.length ? `<span class="w-cpill">${flags.length} reminder${flags.length === 1 ? "" : "s"}</span>` : `<span class="w-cpill done">✓ No reminders</span>`, lsub: yearLine, big: String(list.length), rsub: list.length === 1 ? "fellow" : "fellows", to: "#/cohort" },
@@ -8497,7 +8878,7 @@ const STAFF_ACTIONS = {
    REVIEW WEEK: for 7 days from each year's exam date, fellows can view
    but not change their portfolios while the programme director reviews
    them and records the end-of-year outcomes. A fellow is unlocked as soon
-   as their outcome is recorded. The end-of-year summatives fall due on
+   as their outcome is recorded. The security rules hold the same lock. The end-of-year summatives fall due on
    the last day of the week. The PD sets one exam date per academic year.
    ===================================================================== */
 const LOCK_DAYS = 7;
@@ -8543,6 +8924,41 @@ function fellowLock(u) {
   if (!pts.length || pts.every((p) => outcomeRecorded(u, p))) return null;
   return L;
 }
+/* ---------- the same lock in the database ----------
+   The rules can't read exam dates and outcomes, so the director's app keeps each fellow's lock on
+   their profile as two times (0 for none), and the server's own clock does the rest. It is worked
+   out again whenever something it depends on changes: exam dates, outcomes, leave, finishing.
+   Midnight is Nairobi's on every device, so two directors' phones always agree. */
+const CENTRE_OFFSET = "+03:00";
+const lockMs = (iso) => Date.parse(`${iso}T00:00:00${CENTRE_OFFSET}`);
+function lockTimes(u) {
+  const none = { lockFrom: 0, lockUntil: 0 }, L = lockWeekOn() || nextLockWeek();
+  if (!L || u.completedAt || u.active === false) return none;
+  const w = trainingWindow(u, S.cur);
+  if (toISO(w.start) > L.last || toISO(w.lastDay) < L.start) return none;
+  const pts = lockPoints(u, L);
+  if (!pts.length || pts.every((p) => outcomeRecorded(u, p))) return none;
+  return { lockFrom: lockMs(L.start), lockUntil: lockMs(L.unlock) };
+}
+let lockTimer = 0, lockTried = "";
+/* Wait a little after opening, so it works from what the server says and not this device's older copy. */
+function lockSoon(ms) {
+  if (!S.me || S.me.role !== "pd") return;
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(syncLocks, ms || (Date.now() - (S.loadFrom || 0) < 8000 ? 5000 : 800));
+}
+async function syncLocks() {
+  if (!S.me || S.me.role !== "pd" || !S.examsKnown || !S.loaded.has("users") || !S.loaded.has("cur") || !recordsLoaded() || navigator.onLine === false) return;
+  const list = fellows().map((u) => ({ id: u.id, now: [u.lockFrom || 0, u.lockUntil || 0], ...lockTimes(u) })).filter((x) => x.now[0] !== x.lockFrom || x.now[1] !== x.lockUntil);
+  const key = JSON.stringify(list);
+  if (list.length && key !== lockTried) {
+    lockTried = key;
+    try { await S.store.setLocks(list); } catch (e) { console.warn("review week not saved to profiles", e); }
+  }
+  const used = (S.invites || []).filter((i) => !i.usedBy).map((i) => ({ email: i.email, uid: (S.users.find((u) => lower(u.email) === lower(i.email)) || {}).id })).filter((x) => x.uid);
+  if (used.length && !syncLocks.marked) { syncLocks.marked = true; try { await S.store.markInvites(used); } catch (e) { console.warn("invitations", e); } }
+}
+
 const myLock = () => (S.me && S.me.role === "fellow" ? fellowLock(S.me) : null);
 const lockText = (L) => L.done ? "You've completed the fellowship, so your portfolio is now read-only. You can still open, print and download everything." : `Your portfolio is locked for the end-of-year review. It opens again on ${fmtDate(L.unlock)}, or sooner once your outcome is recorded.`;
 
@@ -8638,6 +9054,7 @@ async function saveExamDates() {
   }
   await S.store.saveExams({ dates });
   S.exams = { dates };
+  await syncLocks();
   toast("Exam dates saved");
   render();
 }
@@ -9529,8 +9946,7 @@ function tourScreens() {
   // Counted from People: who has joined (active), and who is invited but hasn't joined yet.
   const nf = fellows().filter(isCurrentFellow).length;
   const ns = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length;
-  const joinedEmails = new Set(S.users.map((u) => lower(u.email)));
-  const waiting = (S.invites || []).filter((i) => !joinedEmails.has(lower(i.email)) && ["fellow", "supervisor"].includes(i.role)).length;
+  const waiting = openInvites().filter((i) => ["fellow", "supervisor"].includes(i.role)).length;
   const who = [nf ? ibPlural(nf, "fellow") : "", ns ? ibPlural(ns, "supervisor") : ""].filter(Boolean).join(" and ");
   const pdText = !nf && !ns
     ? (waiting ? `${hi} Kangaroo is where you run the fellowship. ${waiting === 1 ? "1 person is" : `${waiting} people are`} invited. They'll appear here once they join.`
@@ -9672,8 +10088,7 @@ function setupSteps() {
     const ay = ayStartFor(new Date()).getFullYear();
     const exam = examDateFor(ay);
     const ci = centreInfo();
-    const joined = new Set(S.users.map((u) => lower(u.email)));
-    const invitedRole = (r) => (S.invites || []).filter((i) => i.role === r && !joined.has(lower(i.email))).length;
+    const invitedRole = (r) => openInvites().filter((i) => i.role === r).length;
     const nSup = S.users.filter((u) => u.role === "supervisor" && u.active !== false).length, iSup = invitedRole("supervisor");
     const nFel = fellows().filter(isCurrentFellow).length, iFel = invitedRole("fellow");
     const gaps = fellows().filter(isCurrentFellow).filter((f) => { const ev = evalF(f); return ev.win.started && !ev.win.finished && rotaGaps(ev.rotaMonths, ev.win.year).length; }).length;
@@ -9696,7 +10111,7 @@ function setupSteps() {
       { k: "rota", icon: "grid", t: "Plan rotations", auto: nFel > 0 && !gaps, sub: nFel ? (gaps ? `${gaps} fellow${gaps === 1 ? "" : "s"} with blocks to plan` : "Every required block planned") : "Once fellows have joined",
         text: "Plan each fellow's blocks month by month. Fellows are told when their plan changes.", actions: [{ label: "Open rotations", to: "#/rota" }] },
       { k: "changes", icon: "users", t: "When people leave or pause", sub: "Handover, leave and finishing",
-        text: "Open the person in People. Hand over moves a supervisor's fellows and sign-offs to someone else. A fellow's Rotations page has Leave or extra time, which moves their due dates. Mark as completed closes a finished fellow's portfolio to changes.", actions: [{ label: "Open People", to: "#/people" }], ack: "Got it" },
+        text: "Open the person in People. Hand over moves a supervisor's fellows and sign-offs to someone else. A fellow's Rotations page has Leave or extra time, which moves their due dates. Mark as completed closes a finished fellow's portfolio to changes. If someone loses their email address, change it there too.", actions: [{ label: "Open People", to: "#/people" }], ack: "Got it" },
       install
     ];
   }
@@ -10009,6 +10424,7 @@ function boot() {
   createStore().then((store) => {
     S.store = store;
     guardStore(store);
+    keepHistory(store);
     installManifest();
     startUpdateChecks();
     store.onAuth(onAuth);
@@ -10027,16 +10443,20 @@ function onAuth(state) {
     S.me = state.me;
     noteDevice();
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
+    S.emailChanges = []; S.examsKnown = false; S.historyOff = false; S.ui.hist = null;
     S.loaded = new Set(); S.loadFailed = new Set(); S.shown = false; S.loadFrom = Date.now();
     S.store.onListError = (name) => { S.loadFailed.add(name); dataChanged(); };
     S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; S.loaded.add("cur"); S.loadFailed.delete("cur"); dataChanged(); }));
     S.unsubs.push(S.store.watchConfig("deadlines", (x) => { S.deadlines = x.items || {}; dataChanged(); }));
     S.unsubs.push(S.store.watchConfig("mail", (x) => { S.mail = x; dataChanged(); }));
     S.unsubs.push(S.store.watchCentre((c) => { S.centre = c || {}; cacheCentre(S.centre); dataChanged(); }));
-    S.unsubs.push(S.store.watchExams((x) => { S.exams = x || {}; dataChanged(); }));
+    S.unsubs.push(S.store.watchExams((x, known) => { S.exams = x || {}; S.examsKnown = !!known; dataChanged(); }));
     S.unsubs.push(S.store.watchUsers((u) => { S.users = u; S.loaded.add("users"); const m = u.find((x) => x.id === S.me.id); if (m) S.me = { ...S.me, ...m }; dataChanged(); }));
     S.unsubs.push(S.store.watchEntries(S.me, (e) => { S.entries = withoutBin("entries", e); S.loaded.add("entries"); dataChanged(); }));
-    if (S.me.role === "pd") S.unsubs.push(S.store.watchInvites((i) => { S.invites = i; dataChanged(); }));
+    if (S.me.role === "pd") {
+      S.unsubs.push(S.store.watchInvites((i) => { S.invites = i; dataChanged(); }));
+      S.unsubs.push(S.store.watchEmailChanges((l) => { S.emailChanges = l; refreshEmailCard(); dataChanged(); }));
+    }
     S.unsubs.push(S.store.watchAssessments(S.me, (a) => { S.assessments = withoutBin("assessments", a); S.loaded.add("assessments"); dataChanged(); }));
     S.unsubs.push(S.store.watchMsf(S.me, (m) => { S.msf = m; S.loaded.add("msf"); dataChanged(); }));
     S.unsubs.push(S.store.watchMsfInvites(S.me, (r) => { S.msfInvites = r; S.loaded.add("msfInvites"); dataChanged(); }));
@@ -10067,6 +10487,7 @@ function isEditing() {
 }
 document.addEventListener("focusout", () => { setTimeout(() => { if (renderDeferred && !isEditing()) { renderDeferred = false; dataChanged(); } }, 0); });
 function dataChanged() {
+  lockSoon();
   // Never re-render underneath a half-filled form, or while someone is typing.
   const forced = S.forceRenderUntil && S.forceRenderUntil > Date.now();
   if (S.route.form && !forced) { refreshBadges(); return; }
@@ -10079,7 +10500,7 @@ function dataChanged() {
 const ROUTE_ROLES = {
   home: ["fellow", "supervisor", "pd"], area: ["fellow"],
   log: ["fellow"], cpd: ["fellow"], curriculum: ["fellow"], rotations: ["fellow"], rota: ["supervisor", "pd"], tfresults: ["fellow", "supervisor", "pd"],
-  queue: ["supervisor", "pd"], "review-next": ["supervisor", "pd"], "sign-several": ["supervisor", "pd"], fellows: ["supervisor"], cohort: ["pd"], people: ["pd"], person: ["pd"], settings: ["pd"],
+  queue: ["supervisor", "pd"], "review-next": ["supervisor", "pd"], "sign-several": ["supervisor", "pd"], fellows: ["supervisor"], cohort: ["pd"], people: ["pd"], person: ["pd"], settings: ["pd"], history: ["pd"],
   fellow: ["supervisor", "pd"], entry: ["fellow", "supervisor", "pd"],
   assess: ["fellow"], assessment: ["fellow", "supervisor", "pd"], msf: ["fellow", "supervisor", "pd"],
   more: ["fellow"], projects: ["fellow"], documents: ["fellow"], reviews: ["fellow"], review: ["fellow", "supervisor", "pd"],
@@ -10194,6 +10615,7 @@ function view(r) {
     case "curriculum": return viewCoverage(S.me, true);
     case "rotations": return viewMyRota(S.me, true);
     case "bin": return viewBin();
+    case "history": return viewHistory(p[1]);
     case "rota": return viewRota();
     case "tfresults": return viewTfResults(p[1]);
     case "queue": return viewQueue();
@@ -10897,8 +11319,7 @@ async function shareRecords() {
 }
 function viewPeople() {
   const byRole = (r) => S.users.filter((u) => u.role === r).sort((a, b) => (b.active !== false) - (a.active !== false) || a.name.localeCompare(b.name));
-  const joinedEmails = new Set(S.users.map((u) => lower(u.email)));
-  const invites = S.invites.filter((i) => !joinedEmails.has(lower(i.email)));
+  const invites = openInvites();
   const personRow = (u) => `<li class="row" data-act="nav" data-to="#/person/${esc(u.id)}"><div class="avatar" style="width:36px;height:36px">${esc(initials(u.name))}</div>
     <div class="row-main"><div class="row-title">${esc(u.name)}${u.active === false ? ' <span class="muted small">(deactivated)</span>' : ""}</div>
     <div class="row-sub">${esc(u.email)}${u.role === "fellow" ? ` · Supervisors: ${esc((u.supervisorIds || []).map(userName).join(", ") || "none")}` : ""}</div>
@@ -10907,7 +11328,7 @@ function viewPeople() {
   const doneCard = done.length ? `<div class="card"><div class="card-head"><h2>Completed fellows</h2><span class="muted">${done.length}</span></div><ul class="list">${done.map(personRow).join("")}</ul></div>` : "";
   const section = (r, label) => { const l = byRole(r).filter((u) => !done.includes(u)); return `<div class="card"><div class="card-head"><h2>${label}</h2><span class="muted">${l.length}</span></div>${l.length ? `<ul class="list">${l.map(personRow).join("")}</ul>` : `<div class="empty">None yet.</div>`}</div>`; };
   const invCard = S.store.mode === "firebase" ? `<div class="card"><div class="card-head"><h2>Invited, not yet joined</h2><span class="muted">${invites.length}</span></div>${invites.length ? `<ul class="list">${invites.map((i) => `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)} · ${esc(ROLE_NAME[i.role])} · ${esc(inviteEmailState(i))}</div></div>
-      <div class="rater-actions"><button class="btn btn-sm" data-act="invite-message" data-email="${esc(i.email)}">Copy invitation</button>${mailUrl() ? `<button class="btn btn-sm" data-act="invite-resend" data-email="${esc(i.email)}">${i.emailStatus === "sent" ? "Email again" : "Send email"}</button>` : ""}<button class="btn btn-sm btn-danger" data-act="delete-invite" data-email="${esc(i.email)}">Cancel</button></div></li>`).join("")}</ul>` : `<div class="empty">No outstanding invitations.</div>`}</div>` : "";
+      <div class="rater-actions"><button class="btn btn-sm" data-act="invite-message" data-email="${esc(i.email)}">Copy invitation</button>${mailUrl() ? `<button class="btn btn-sm" data-act="invite-resend" data-email="${esc(i.email)}">${i.emailStatus === "sent" ? "Email again" : "Send email"}</button>` : ""}<button class="btn btn-sm" data-act="invite-email" data-email="${esc(i.email)}">Correct address</button><button class="btn btn-sm btn-danger" data-act="delete-invite" data-email="${esc(i.email)}">Cancel</button></div></li>`).join("")}</ul>` : `<div class="empty">No outstanding invitations.</div>`}</div>` : "";
   const active = S.users.filter((u) => u.active !== false && !u.completedAt);
   const head = whead({
     title: "People", colour: WC.people, kicker: (S.cur.programme || {}).name || "Programme", big: String(active.length), unit: " people",
@@ -10942,7 +11363,7 @@ function viewPersonForm(id) {
     </div>
     <div class="notice bad hidden" data-form-error></div>
     <div class="form-actions"><button type="button" class="btn" data-act="nav" data-to="#/people">Cancel</button><button type="submit" class="btn btn-primary">${u ? "Save" : S.store.mode === "firebase" ? (mailUrl() ? "Send invitation" : "Save invitation") : "Add"}</button></div>
-  </form>${completedCard(u)}${handoverCard(u)}`;
+  </form>${completedCard(u)}${handoverCard(u)}${emailCard(u)}${u ? `<div class="btn-row" style="margin-top:14px"><button type="button" class="btn btn-sm" ${navAttr(`#/history/${u.id}`)}>History for ${esc(firstName(u.name))}</button></div>` : ""}`;
 }
 
 /* ---------- Settings (PD) ---------- */
@@ -10997,6 +11418,7 @@ function viewSettings() {
     ${examCard()}
     ${projectDeadlineCard()}
     ${mailCard()}
+    ${historyCard()}
     ${backupCard()}
     <div class="card"><div class="card-head"><h2>Curriculum in use</h2></div>
       <div class="kv"><div class="k">Programme</div><div class="v">${esc(c.programme.name)}</div>
@@ -11073,6 +11495,7 @@ function openProfile() {
       ${pd ? row("cog", "Programme settings", navAttr("#/settings")) : ""}
       ${pd ? row("users", "People", navAttr("#/people")) : ""}
       ${S.me.role !== "supervisor" ? row("trash", "Bin", navAttr("#/bin"), binList().length ? ibPlural(binList().length, "item") : "Empty") : ""}
+      ${row("edit", "Change your email", `data-act="my-email"`)}
       ${row("map", "Welcome tour", `data-act="tour-replay"`)}
       ${row("check", "Setup guide", `data-act="setup-show"`, (() => { const su = setupSteps(); return `${su.filter((x) => x.done).length} of ${su.length} done`; })())}
       ${row("logout", S.store.mode === "demo" ? "Switch person" : "Sign out", `data-act="sign-out"`)}
@@ -11105,7 +11528,7 @@ function renderAuth() {
     const tab = S.ui.authTab;
     inner = `<form class="form kn-form" data-form="${tab}" novalidate>
         ${tab === "signup" ? `<div class="field"><label for="a-name">Full name</label><input id="a-name" name="name" autocomplete="name" required></div>` : ""}
-        <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" name="email" autocomplete="email" required></div>
+        <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" name="email" value="${esc(S.ui.signinEmail || "")}" autocomplete="email" required></div>
         <div class="field"><label for="a-pw">Password</label><input id="a-pw" type="password" name="password" autocomplete="${tab === "signup" ? "new-password" : "current-password"}" minlength="6" required>${tab === "signup" ? `<div class="hint">At least 6 characters. Use the email your programme director invited.</div>` : ""}</div>
         <div class="notice bad hidden" data-form-error></div>
         <button class="btn kn-primary btn-block" type="submit">${tab === "signup" ? "Create account" : "Sign in"}</button>
@@ -11156,6 +11579,7 @@ function authError(err) {
     "auth/email-already-in-use": "An account with this email already exists. Sign in instead.",
     "auth/weak-password": "Password must be at least 6 characters.",
     "auth/invalid-email": "That email address doesn't look right.",
+    "auth/requires-recent-login": "Sign out, sign in again and then try once more.",
     "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
     "auth/network-request-failed": "No connection. Check you're online.",
     "permission-denied": "You don't have access to do that. If that seems wrong, ask your programme director."
@@ -11216,6 +11640,8 @@ async function onClick(ev) {
     if (act === "reload") { location.reload(); return; }
     if (OUTBOX_ACTIONS[act]) { await OUTBOX_ACTIONS[act](el); return; }
     if (DRAFT_ACTIONS[act]) { await DRAFT_ACTIONS[act](el); return; }
+    if (ACCOUNT_ACTIONS[act]) { await ACCOUNT_ACTIONS[act](el); return; }
+    if (HISTORY_ACTIONS[act]) { await HISTORY_ACTIONS[act](el); return; }
     if (HANDOVER_ACTIONS[act]) { await HANDOVER_ACTIONS[act](el); return; }
     if (MANY_ACTIONS[act]) { await MANY_ACTIONS[act](el); return; }
     if (LOGBOOK_ACTIONS[act]) { await LOGBOOK_ACTIONS[act](el); return; }
@@ -11407,6 +11833,7 @@ async function onSubmit(ev) {
   const oldErr = $("[data-form-error]", form);
   if (oldErr) oldErr.classList.add("hidden"); // from an earlier try
   try {
+    if (ACCOUNT_SUBMIT[kind]) { await ACCOUNT_SUBMIT[kind](form, ev); return; }
     if (HANDOVER_SUBMIT[kind]) { await HANDOVER_SUBMIT[kind](form, ev); return; }
     if (ASSESS_SUBMIT[kind]) { await ASSESS_SUBMIT[kind](form, ev); return; }
     if (TRAINING_SUBMIT[kind]) { await TRAINING_SUBMIT[kind](form, ev); return; }
@@ -11436,6 +11863,9 @@ async function onSubmit(ev) {
       if (errors.length) { formError(form, errors); return; }
       if (phi.length && !(await askConfirm(`${phi.join(", ")} may contain a patient identifier (a long number, "baby of", a date of birth). Save anyway?`, { ok: "Save anyway" }))) return;
       const id = form.dataset.id || null;
+      // Files are uploaded first and say which entry they belong to, so a new entry gets its id now.
+      const again = !id && S.ui.resend && OB.items.find((y) => y.id === S.ui.resend);
+      const entryId = id || (again ? again.steps[0].path.split("/")[1] : S.store.newId("entries"));
       const doubts = entryDoubts(et, data, id);
       if (doubts.length && !(await askConfirm(doubts.join(" "), { ok: "Yes, save it", cancel: "Go back" }))) return;
       const entry = {
@@ -11444,16 +11874,18 @@ async function onSubmit(ev) {
         signerId: signerId || null,
         viewers: uniq([...(S.me.supervisorIds || []), ...(signerId ? [signerId] : [])])
       };
-      if (id) entry.id = id;
+      if (id) entry.id = id; else entry.newId = entryId;
+      let gone = [];
       if (et.attachments) {
         const a = S.attach || { existing: [], removed: new Set(), pending: [] };
         const nFiles = a.existing.filter((f) => !a.removed.has(f.id)).length + a.pending.length;
         if (et.attachmentsRequired && !nFiles) { formError(form, "Attach a photo or PDF of the document."); return; }
-        const att = await commitAttachments(entry.viewers, signerId);
+        const att = await commitAttachments(entry.viewers, signerId, entryId);
         entry.attachments = att.list;
-        att.removedIds.forEach((fid) => S.store.removeDoc("files", fid).catch(() => {}));
+        gone = att.removedIds;
       }
       const newId = await S.store.saveEntry(entry);
+      gone.forEach((fid) => S.store.removeDoc("files", fid).catch(() => {})); // only once the entry no longer needs them
       await obResent();
       S.route.form = false;
       toast(wantsSignoff ? `Saved and sent to ${userName(signerId)}` : "Saved");
