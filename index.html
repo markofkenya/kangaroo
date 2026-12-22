@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OywYMufbFtM0Vc93ZB46NCnnygwkR3p76P6RoONd00A=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mzwYP50VmaXLgn9aJH55SAQCCjQ0gB7LDbTAbC5IFAI=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -327,6 +327,7 @@ body.focus .yr-mark:not(.ok):not(.bad):not(.assess):not(.proc):not(.ink) { borde
 .w-big.txt b { font-size: 38px; letter-spacing: -0.035em; line-height: 1.08; }
 .w-bsub { margin-top: 14px; font: 500 16px/1.4 var(--font); color: #5F5C56; }
 .w-bsub .status { color: #3A3836; }
+.w-bal a { color: #1E1E1E; } /* these cards stay white in dark mode */
 .w-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 28px; text-align: center; }
 .w-acts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .w-acts.n1, .w-acts.n2 { display: flex; justify-content: center; gap: 40px; }
@@ -776,10 +777,15 @@ textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mono
 /* ---------- Assessments ---------- */
 .rate-row { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rate-row legend { font-size: 15px; font-weight: 700; color: var(--text2); margin-bottom: 8px; padding: 0; }
+.rate-block { display: grid; gap: 8px; min-width: 0; }
+.rate-note { display: block; width: 100%; min-height: 0; height: 66px; font: 500 16px/1.4 var(--font); padding: 10px 14px; color: var(--text); background: var(--bg3); border: 2px solid var(--line-strong); border-radius: 16px; resize: vertical; }
+.rate-note::placeholder { color: var(--dim); }
+.rate-note:focus-visible { outline: 3px solid var(--text); outline-offset: 1px; }
+.rate-block + .rate-block { margin-top: 6px; }
 .seg { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); border: 2px solid var(--line-strong); border-radius: 16px; overflow: hidden; background: var(--bg3); }
 .seg label { position: relative; min-width: 0; }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
-.seg span { display: block; text-align: center; padding: 12px 2px; font-size: 14px; font-weight: 700; color: var(--text2); border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg span { display: block; text-align: center; padding: 12px 1px; font-size: clamp(12px, 3.3vw, 14px); font-weight: 700; color: var(--text2); border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg label:first-child span { border-left: 0; }
 .seg input:checked + span { background: var(--ink); color: var(--ink-fg); }
 .seg input:focus-visible + span { outline: 3px solid var(--text); outline-offset: -3px; }
@@ -3508,7 +3514,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.22.0 (leave, reports and raters)";
+const APP_VERSION = "0.23.0 (feedback comments and roles)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3550,9 +3556,10 @@ function visibleEntries(me, entries) {
 /* =====================================================================
    DEMO STORE  (localStorage, seeded with a fictional cohort)
    ===================================================================== */
-/* Who can see each of a fellow's records: their current supervisors, plus the one person a record
+/* (Not feedback requests: they show who has replied, which only the fellow may see.)
+   Who can see each of a fellow's records: their current supervisors, plus the one person a record
    names (its signer, assessor or project guide). The security rules check the same thing. */
-const SHARED_COLS = ["entries", "assessments", "msf", "msfInvites", "msfResponses", "projects", "reviews", "rota", "tfSessions", "tfResponses"];
+const SHARED_COLS = ["entries", "assessments", "msf", "msfResponses", "projects", "reviews", "rota", "tfSessions", "tfResponses"];
 function viewersFor(col, sups, d) {
   const extra = { entries: d.signerId, files: d.signerId, assessments: d.assessorId, projects: d.guideId }[col];
   return uniq([...(sups || []), ...(extra ? [extra] : [])]);
@@ -3563,8 +3570,6 @@ function sharePlan(fellowId, sups, data) {
   const out = [];
   SHARED_COLS.forEach((col) => (data[col] || []).forEach((d) => {
     if (d.fellowId !== fellowId) return;
-    // Once raters are approved, staff can't see who has replied, so nobody needs adding.
-    if (col === "msfInvites" && d.status !== "proposed") return;
     const viewers = viewersFor(col, sups, d);
     if (!sameList(d.viewers, viewers)) out.push({ col, id: d.id, path: `${col}/${d.id}`, viewers });
   }));
@@ -3590,7 +3595,7 @@ function withPaths(doc, patch) {
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v16";
+    this.key = "neo-portfolio-demo-v17";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -3701,7 +3706,7 @@ class DemoStore {
   coll(k) { if (!this.db[k]) this.db[k] = []; return this.db[k]; }
   watchAssessments(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("assessments"))))); }
   watchMsf(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("msf"))))); }
-  watchMsfInvites(me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll("msfInvites")).filter((i) => me.role === "fellow" || i.status === "proposed")))); }
+  watchMsfInvites(me, cb) { return this.sub(() => cb(clone(this.coll("msfInvites").filter((i) => i.fellowId === me.id)))); }
   watchMsfResponses(me, cb) { return this.sub(() => cb(me.role === "fellow" ? [] : clone(visibleEntries(me, this.coll("msfResponses"))))); }
   async createAssessment(doc) {
     const a = { ...clone(doc), id: uidGen(), createdAt: nowIso(), updatedAt: nowIso(), createdBy: this.me().id };
@@ -3724,20 +3729,13 @@ class DemoStore {
   /* In the demo, "sending" happens instantly: the link is created here
      and the email is only previewed on screen. */
   async addMsfInvite(doc) {
-    const inv = { ...clone(doc), id: uidGen(), status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() };
+    const inv = { ...clone(doc), id: uidGen(), viewers: [], status: "pending", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() };
+    const m = this.coll("msf").find((x) => x.id === doc.msfId);
     this.coll("msfInvites").push(inv);
+    m.raters = { ...(m.raters || {}), [inv.id]: { name: doc.name, email: doc.email, role: doc.role } };
+    this.demoSend(inv);
     this.save();
     return inv.id;
-  }
-  async approveRaters(msfId, yes, no) {
-    const m = this.coll("msf").find((x) => x.id === msfId);
-    m.raters = { ...(m.raters || {}) };
-    [...yes, ...no].forEach((i) => {
-      const inv = this.coll("msfInvites").find((x) => x.id === i.id), ok = yes.includes(i);
-      Object.assign(inv, { status: ok ? "pending" : "removed", viewers: [], approvedBy: this.me().id });
-      if (ok) { m.raters[i.id] = { name: i.name, email: i.email }; this.demoSend(inv); }
-    });
-    this.save();
   }
   demoSend(inv) {
     if (!this.db.msfTokens) this.db.msfTokens = {};
@@ -3756,6 +3754,7 @@ class DemoStore {
     if (!inv) throw new Error("Invitation not found");
     Object.assign(inv, clone(patch), { updatedAt: nowIso() });
     if (inv.status === "resend") this.demoSend(inv);
+    if (inv.status === "cancelled") { const m = this.coll("msf").find((x) => x.id === inv.msfId); if (m) m.withdrawn = { ...(m.withdrawn || {}), [id]: true }; }
     this.save();
   }
   async getRater(token) { const r = this.coll("msfRaters").find((x) => x.id === token); return r ? clone(r) : null; }
@@ -4069,9 +4068,9 @@ class FirebaseStore {
   watchAssessments(me, cb) { return this.watchScoped("assessments", me, cb); }
   watchMsf(me, cb) { return this.watchScoped("msf", me, cb); }
   watchMsfInvites(me, cb) {
-    // Staff see suggested raters only until they are approved. After that, who has replied is the fellow's to see.
-    if (me.role === "pd") return this.listen("msfInvites", this.F.query(this.col("msfInvites"), this.F.where("status", "==", "proposed")), cb);
-    return this.watchScoped("msfInvites", me, me.role === "fellow" ? cb : (rows) => cb(rows.filter((i) => i.status === "proposed")));
+    // These show who has replied, so staff don't get them. They see who was asked on the round itself.
+    if (me.role !== "fellow") { cb([]); return () => {}; }
+    return this.watchScoped("msfInvites", me, cb);
   }
   watchMsfResponses(me, cb) {
     if (me.role === "fellow") { cb([]); return () => {}; }
@@ -4092,21 +4091,21 @@ class FirebaseStore {
     fetch(mailUrl(), { method: "POST", mode: "no-cors", body: "run" }).catch(() => {});
   }
   async addMsfInvite(doc) {
-    const r = this.F.doc(this.col("msfInvites")); await this.commit([{ t: "set", path: `msfInvites/${r.id}`, data: { ...clone(doc), status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() } }]);
+    const r = this.F.doc(this.col("msfInvites")), at = nowIso();
+    await this.commit([
+      { t: "set", path: `msfInvites/${r.id}`, data: { ...clone(doc), viewers: [], status: "pending", responded: false, sendCount: 0, createdAt: at, updatedAt: at } },
+      // The round keeps who was asked, for the supervisors, and never who has replied.
+      { t: "update", path: `msf/${doc.msfId}`, data: { [`raters.${r.id}`]: { name: doc.name, email: doc.email, role: doc.role }, updatedAt: at } }
+    ]);
+    this.pingMail();
     return r.id;
   }
-  /* Approve some suggested raters and turn down the rest. The round keeps the names, never who has replied. */
-  async approveRaters(msfId, yes, no) {
-    const by = this.auth.currentUser.uid, at = nowIso(), names = {};
-    yes.forEach((i) => { names[`raters.${i.id}`] = { name: i.name, email: i.email }; });
-    await this.commit([
-      ...[...yes, ...no].map((i) => ({ t: "update", path: `msfInvites/${i.id}`, data: { status: yes.includes(i) ? "pending" : "removed", viewers: [], approvedBy: by, updatedAt: at } })),
-      ...(yes.length ? [{ t: "update", path: `msf/${msfId}`, data: { ...names, updatedAt: at } }] : [])
-    ]);
-    if (yes.length) this.pingMail();
-  }
   async updateMsfInvite(id, patch) {
-    await this.commit([{ t: "update", path: `msfInvites/${id}`, data: { ...clone(patch), updatedAt: nowIso() } }]);
+    const inv = S.msfInvites.find((i) => i.id === id), at = nowIso();
+    await this.commit([
+      { t: "update", path: `msfInvites/${id}`, data: { ...clone(patch), updatedAt: at } },
+      ...(patch.status === "cancelled" && inv ? [{ t: "update", path: `msf/${inv.msfId}`, data: { [`withdrawn.${id}`]: true, updatedAt: at } }] : [])
+    ]);
     if (patch.status === "resend") this.pingMail();
   }
   async getRater(token) {
@@ -4344,6 +4343,7 @@ function buildDemoData() {
   const rateM = (eff) => { const r = rnd(); return r < 0.06 ? "na" : r < (eff > 1 ? 0.45 : 0.15) ? "above" : r < 0.93 ? "meets" : eff < 0.7 ? "below" : "meets"; };
   const strengthsM = ["Always approachable, even at 3am.", "Explains things to parents kindly and clearly.", "Calm in emergencies and leads the team well.", "Takes time to teach the nurses at the bedside.", "Very reliable at handover.", "Thorough and safe on ward rounds.", "Listens to nursing concerns and acts on them.", "Good with families of very preterm babies."];
   const developM = ["Could delegate more during busy shifts.", "Sometimes leaves documentation until the end of the shift.", "Could involve nurses more in ward-round decisions.", "Speak up earlier when the unit is short-staffed.", "Explain plans to junior doctors in more detail."];
+  const notesM = { 0: { knowledge: "Explained the ventilator changes clearly on the round.", parents: "Sat with a family for half an hour after difficult news." }, 1: { team: "Thanks the nurses by name at the end of a busy shift." }, 3: { decisions: "Asked for help early with a deteriorating baby." }, 4: { colleagues: "Handover is structured, though it can run long.", pressure: "Kept everyone calm during a twin resuscitation." } };
   if (m) {
     [["u-f1", "released", 11, 12], ["u-f2", "open", 6, 9], ["u-f3", "released", 10, 11], ["u-f4", "released", 11, 12], ["u-f5", "released", 10, 10], ["u-f6", "released", 12, 13], ["u-f7", "released", 10, 11]].forEach(([fid, status, nResp, nRaters]) => {
       const f = users.find((u) => u.id === fid);
@@ -4363,17 +4363,16 @@ function buildDemoData() {
         const inviteId = `inv-${fid}-${i}`;
         const nm = ["Sister Wanjiru", "Dr Otieno", "Nurse Chebet", "Dr Mwangi", "Sister Akinyi", "Nurse Kiprono", "Dr Barasa", "Nurse Nduta", "Sister Atieno", "Dr Kariuki", "Nurse Mutiso", "Dr Wekesa"][i % 12];
         msfTokens[inviteId] = token;
-        round.raters[inviteId] = { name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org` };
-        msfInvites.push({ id: inviteId, msfId, fellowId: fid, viewers: [], name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "sent", sentAt: nowIso(), sendCount: 1, responded: submitted, createdAt: nowIso(), updatedAt: nowIso() });
+        round.raters[inviteId] = { name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, role };
+        msfInvites.push({ id: inviteId, msfId, fellowId: fid, viewers: [], name: nm, role, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "sent", sentAt: nowIso(), sendCount: 1, responded: submitted, createdAt: nowIso(), updatedAt: nowIso() });
         msfRaters.push({ id: token, msfId, fellowId: fid, fellowName: f.name, viewers: [...f.supervisorIds], inviteId: submitted ? null : inviteId, submitted, questionnaire: q, createdAt: nowIso() });
         if (submitted) {
           const ratings = {};
           m.domains.forEach(([d]) => { ratings[d] = rateM(eff); });
-          const resp = { id: token, msfId, fellowId: fid, viewers: [...f.supervisorIds], role, ratings, answers: { strengths: strengthsM[i] || "", develop: i % 2 === 0 ? (developM[i / 2] || "") : "" }, submittedAt: nowIso() };
+          const resp = { id: token, msfId, fellowId: fid, viewers: [...f.supervisorIds], role, ratings, answers: { strengths: strengthsM[i] || "", develop: i % 2 === 0 ? (developM[i / 2] || "") : "" }, notes: notesM[i] || {}, submittedAt: nowIso() };
           responses.push(resp); msfResponses.push(resp);
         }
       }
-      if (status === "open") ["Sister Moraa", "Dr Hassan"].forEach((nm, i) => msfInvites.push({ id: `inv-${fid}-new${i}`, msfId, fellowId: fid, viewers: [...f.supervisorIds], name: nm, email: `${nm.toLowerCase().replace(/[^a-z]+/g, ".")}@example.org`, status: "proposed", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() }));
       if (status === "released") {
         const sup = f.supervisorIds[0];
         round.summary = msfSummary(responses, normQ(q));
@@ -5500,10 +5499,16 @@ function msfSummary(responses, cfg) {
   (cfg.questions || []).forEach(([qid]) => {
     comments[qid] = responses.map((r) => String(((r.answers || {})[qid]) || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
   });
+  // Comments under each rating, without the rating they came with or who wrote them.
+  const notes = {};
+  cfg.domains.forEach(([id]) => {
+    const list = responses.map((r) => String(((r.notes || {})[id]) || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
+    if (list.length) notes[id] = list;
+  });
   const byRole = {};
   responses.forEach((r) => { byRole[r.role] = (byRole[r.role] || 0) + 1; });
   const concerns = domains.reduce((s, d) => s + (d.counts.concern || 0), 0);
-  return { n: responses.length, byRole, domains, comments, concerns };
+  return { n: responses.length, byRole, domains, comments, notes, concerns };
 }
 /* Frozen copy of progress, kept with a review once it's finalised. */
 function makeSnapshot(ev) {
@@ -5694,15 +5699,17 @@ function afterForm(hash) { S.route.form = false; history.replaceState(null, "", 
 const msfMin = (m) => { const n = Math.round(Number(m.minResponses)); return n > 0 && n <= 50 ? n : (S.cur.msf || {}).minResponses || 0; };
 /* Fellows count who has replied; staff count the answers. Neither can match an answer to a person. */
 function msfResponseCount(id) { return S.me && S.me.role !== "fellow" ? S.msfResponses.filter((r) => r.msfId === id).length : S.msfInvites.filter((i) => i.msfId === id && i.responded).length; }
-/* Raters a fellow has suggested, waiting for this supervisor (or PD) to approve, by round. */
-function ratersProposed(id) { return S.msfInvites.filter((i) => i.msfId === id && i.status === "proposed").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")); }
-function ratersToApprove() {
-  if (!S.me || S.me.role === "fellow") return [];
-  return S.msf.filter((m) => m.status === "open" && (m.viewers || []).includes(S.me.id)).map((m) => ({ m, list: ratersProposed(m.id) })).filter((g) => g.list.length);
+/* The roles a rater can have, as set for the programme. */
+const raterRoles = (q) => { const r = (q && q.raterRoles) || []; return r.length ? r : (S.cur.msf || {}).raterRoles || []; };
+/* "2 Consultant or senior doctor · 4 NICU nurse or midwife", in the programme's order. */
+function roleMix(list, q) {
+  const n = {};
+  list.forEach((x) => { if (x.role) n[x.role] = (n[x.role] || 0) + 1; });
+  return [...new Set([...raterRoles(q), ...Object.keys(n)])].filter((r) => n[r]).map((r) => `${n[r]} ${r}`).join(" · ");
 }
 const INVITE_STATE = {
-  proposed: ["warning", "!", "With your supervisor to approve"],
-  removed: ["neutral", "·", "Not approved"],
+  proposed: ["warning", "!", "Not sent: withdraw, then add again"], // from 0.22.0, when supervisors approved raters first
+  removed: ["neutral", "·", "Not sent"],
   pending: ["neutral", "·", "Queued to send"],
   resend: ["neutral", "·", "Queued to resend"],
   sent: ["warning", "!", "Email sent"],
@@ -5803,6 +5810,10 @@ function openFormPicker(fellowId) {
 }
 
 /* ---------- rating widgets ---------- */
+/* A rating with an optional comment under it. */
+function noteRow(d, name, scale, value, note) {
+  return `<div class="rate-block">${segRow(`m_${d}`, name, scale, value)}<textarea class="rate-note" name="n_${esc(d)}" rows="2" maxlength="1000" aria-label="Comment on ${esc(name)}, optional" placeholder="Comment or example (optional)">${esc(note || "")}</textarea></div>`;
+}
 function segRow(name, label, scale, value) {
   return `<fieldset class="rate-row"><legend>${esc(label)}</legend><div class="seg" style="--n:${scale.length}">${scale.map((s) =>
     `<label><input type="radio" name="${esc(name)}" value="${esc(s.id)}" ${value === s.id ? "checked" : ""}><span title="${esc(s.name)}">${esc(s.short || s.name)}</span></label>`).join("")}</div></fieldset>`;
@@ -5979,7 +5990,7 @@ function msfQ(m) { return normQ(m && m.questionnaire) || S.cur.msf; }
 const MSF_SEQ = { below: "#a6d2c6", meets: "#3f9583", above: "#0d4f44" };
 function msfChart(sum, q, self) {
   const scale = q.scale.filter((s) => s.score != null);
-  const colour = (id) => (id === "concern" ? "var(--critical)" : MSF_SEQ[id] || "#ccc");
+  const colour = (id) => (id === "concern" ? "#EF5B4C" : MSF_SEQ[id] || "#ccc");
   const legend = `<div class="legend">${scale.map((s) => `<span><i style="background:${colour(s.id)}"></i>${esc(s.name)}</span>`).join("")}</div>`;
   const rows = sum.domains.map((d) => {
     const segs = scale.filter((s) => d.counts[s.id]).map((s) => {
@@ -5991,9 +6002,11 @@ function msfChart(sum, q, self) {
     if (d.na) notes.push(`${d.na} unable to comment`);
     const concern = d.counts.concern ? `<span class="status s-critical"><span class="dot">!</span>${d.counts.concern} cause for concern</span>` : "";
     const counts = scale.map((s) => d.counts[s.id] || 0).join(" · ");
+    const said = (sum.notes || {})[d.id] || [], own = String(((self && self.notes) || {})[d.id] || "").trim();
     return `<li class="req"><div class="req-top"><span class="req-name">${esc(d.name)}</span><span class="req-count">${esc(meanLabel(q, d.mean))}</span></div>
       <div class="req-bottom"><div class="stackbar" role="img" aria-label="${esc(`${d.name}: ${scale.map((s) => `${s.name} ${d.counts[s.id] || 0}`).join(", ")}`)}">${segs || ""}</div><span class="muted small num" title="${esc(scale.map((s) => s.name).join(" · "))}">${counts}</span></div>
-      ${notes.length || concern ? `<div class="req-note">${concern} ${esc(notes.join(" · "))}</div>` : ""}</li>`;
+      ${notes.length || concern ? `<div class="req-note">${concern}${concern && notes.length ? " · " : ""}${esc(notes.join(" · "))}</div>` : ""}
+      ${own ? `<p class="small" style="margin:6px 0 0"><b>Self:</b> ${esc(own)}</p>` : ""}${said.length ? `<ul class="comment-list">${said.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</li>`;
   }).join("");
   return `${legend}<ul class="req-list">${rows}</ul>`;
 }
@@ -6030,39 +6043,42 @@ function viewMsf(id) {
     const addForm = m.status === "open" ? `<form class="form" data-form="rater-add" data-msf="${esc(id)}" style="padding:12px 16px;border-top:1px solid var(--line)">
         <div class="field-row"><div class="field"><label for="ra-label">Name</label><input id="ra-label" name="label" placeholder="e.g. Sister Akinyi" required></div>
         <div class="field"><label for="ra-email">Email</label><input id="ra-email" type="email" name="email" placeholder="name@hospital.org" required autocomplete="off"></div></div>
+        <div class="field"><label for="ra-role">Their role</label><select id="ra-role" name="role" required><option value="">Select…</option>${raterRoles(q).map((r) => `<option>${esc(r)}</option>`).join("")}</select></div>
         <div class="notice bad hidden" data-form-error></div>
-        <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" type="submit">Suggest rater</button></div></form>` : "";
-    const mailNote = !msfOpen() ? `<div class="notice warn" style="margin:0 16px 10px">Your programme's email isn't set up yet. Approved raters will be asked as soon as it is.</div>` : "";
+        <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" type="submit">Email feedback request</button></div></form>` : "";
+    const mailNote = !msfOpen() ? `<div class="notice warn" style="margin:0 16px 10px">Your programme's email isn't set up yet. Raters you add will be asked as soon as it is.</div>` : "";
+    const mixLine = roleMix(invites.filter((i) => !["cancelled", "removed", "proposed"].includes(i.status)), q);
     const raterRows = invites.map((i) => {
       const open = !i.responded && !["cancelled", "removed"].includes(i.status);
-      return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)}${i.status === "failed" && i.error ? ` · ${esc(i.error)}` : ""}</div></div>
+      return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${i.role ? `${esc(i.role)} · ` : ""}${esc(i.email)}${i.status === "failed" && i.error ? ` · ${esc(i.error)}` : ""}</div></div>
       <div class="rater-actions">${inviteState(i)}
         ${open && S.store.mode === "demo" && i.status === "sent" ? `<button class="btn btn-sm btn-ghost" data-act="demo-open-invite" data-id="${esc(i.id)}">Open the emailed link (demo)</button>` : ""}
         ${open && ["sent", "failed"].includes(i.status) && m.status === "open" ? `<button class="btn btn-sm" data-act="resend-invite" data-id="${esc(i.id)}">Resend</button>` : ""}
         ${open ? `<button class="btn btn-sm btn-ghost" data-act="cancel-invite" data-id="${esc(i.id)}" aria-label="Withdraw request to ${esc(i.name)}">Withdraw</button>` : ""}</div></li>`;
     }).join("");
     parts.push(`<div class="card"><div class="card-head"><h2>Raters</h2><span class="muted">${invites.filter((i) => !["cancelled", "removed"].includes(i.status)).length}</span></div>
-      <p class="muted small" style="margin:0 22px 8px">Suggest who to ask. Your supervisor checks the list, then each rater gets a private link. Answers are anonymous.${S.cur.msf && S.cur.msf.raterMixNote ? ` ${esc(S.cur.msf.raterMixNote)}` : ""}</p>
+      <p class="muted small" style="margin:0 22px 8px">Each rater gets an email with a private link. Your supervisor can see who you asked, but not who said what.${S.cur.msf && S.cur.msf.raterMixNote ? ` ${esc(S.cur.msf.raterMixNote)}` : ""}</p>
+      ${mixLine ? `<p class="small" style="margin:0 22px 10px"><b>So far:</b> ${esc(mixLine)}</p>` : ""}
       ${mailNote}${invites.length ? `<ul class="list">${raterRows}</ul>` : ""}${addForm}</div>`);
     parts.push(`<div class="btn-row">${m.status === "open" ? `<button class="btn" data-act="msf-status" data-id="${esc(id)}" data-status="closed">Stop collecting</button>` : `<button class="btn" data-act="msf-status" data-id="${esc(id)}" data-status="open">Reopen for responses</button>`}</div>`);
   }
 
   if (!isFellow && m.status !== "released") {
-    const waiting = ratersProposed(id), asked = Object.values(m.raters || {}).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    if (waiting.length) parts.push(`<form class="card card-pad form" data-form="raters-approve" data-id="${esc(id)}"><h2>Raters to approve</h2>
-      <p class="muted small" style="margin:0">${esc(firstName(userName(m.fellowId)))} suggested ${waiting.length === 1 ? "this person" : "these people"}. Untick anyone who shouldn't be asked, or whose email looks wrong.</p>
-      ${waiting.map((i) => `<label class="check"><input type="checkbox" name="ok" value="${esc(i.id)}" checked><span>${esc(i.name)}<br><span class="muted small">${esc(i.email)}</span></span></label>`).join("")}
-      <div class="notice bad hidden" data-form-error></div>
-      <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Approve</button></div></form>`);
-    if (asked.length) parts.push(`<details class="card card-pad"><summary><b>Raters asked</b> <span class="muted small">${asked.length}</span></summary><ul class="comment-list" style="margin:10px 0 0">${asked.map((x) => `<li>${esc(x.name)} <span class="muted small">${esc(x.email || "")}</span></li>`).join("")}</ul><p class="muted small" style="margin:10px 0 0">The app doesn't show who has replied, so answers stay anonymous.</p></details>`);
+    const out = m.withdrawn || {};
+    const asked = Object.entries(m.raters || {}).filter(([, x]) => x && typeof x === "object").map(([k, x]) => ({ ...x, out: !!out[k] })).sort((a, b) => a.out - b.out || String(a.name).localeCompare(String(b.name)));
+    const live = asked.filter((x) => !x.out);
     const responses = S.msfResponses.filter((r) => r.msfId === id);
     const sum = msfSummary(responses, q);
     const roleLine = Object.entries(sum.byRole).map(([k, v]) => `${k}: ${v}`).join(" · ");
     parts.push(`<div class="card"><div class="card-head"><h2>Responses so far</h2><span class="muted small">${sum.n}</span></div>
-      ${roleLine ? `<p class="muted small" style="margin:0 16px 8px">${esc(roleLine)}</p>` : ""}
+      ${roleLine ? `<p class="muted small" style="margin:0 22px 8px">${esc(roleLine)}</p>` : ""}
       ${sum.concerns ? `<div class="notice bad" style="margin:0 16px 10px">${sum.concerns} rating${sum.concerns === 1 ? "" : "s"} marked “cause for concern”. Review before releasing.</div>` : ""}
       ${sum.n ? msfChart(sum, q, m.self) : `<div class="empty">No responses yet.</div>`}</div>`);
     if (sum.n) parts.push(msfComments(sum, q));
+    if (asked.length) parts.push(`<div class="card"><div class="card-head"><h2>Raters asked</h2><span class="muted">${live.length}</span></div>
+      ${roleMix(live, q) ? `<p class="muted small" style="margin:0 22px 8px">${esc(roleMix(live, q))}</p>` : ""}
+      <ul class="list">${asked.map((x) => `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(x.name)}</div><div class="row-sub">${[x.role, x.email, x.out ? "withdrawn" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></li>`).join("")}</ul>
+      <p class="muted small" style="margin:0 22px 16px">Chosen by ${esc(firstName(userName(m.fellowId)))}. The app doesn't show who has replied, so answers stay anonymous.</p></div>`);
     parts.push(`<div class="card card-pad"><h2>Self-assessment</h2><p class="muted small" style="margin:6px 0 0">${m.self ? "Shown as “Self” under each question above." : "Not completed yet."}</p>
       ${m.self ? (q.questions || []).map(([qid, text]) => ((m.self.answers || {})[qid] ? `<p style="margin:10px 0 0"><b>${esc(text)}</b><br>${esc(m.self.answers[qid])}</p>` : "")).join("") : ""}</div>`);
     const canRelease = (m.viewers || []).includes(S.me.id) || S.me.role === "pd";
@@ -6082,7 +6098,7 @@ function viewMsfSelf(id) {
   return `${whead({ title: "MSF self-assessment", colour: AREA.assessments.colour, compact: true, back: "back", backLabel: "Cancel" })}
     <p class="page-lead">${scaleKey(q.scale)}</p>
     <form class="form" data-form="msfself" data-id="${esc(id)}" novalidate>
-      <div class="card card-pad form">${q.domains.map(([d, name]) => segRow(`m_${d}`, name, q.scale, (s.ratings || {})[d])).join("")}</div>
+      <div class="card card-pad form">${q.domains.map(([d, name]) => noteRow(d, name, q.scale, (s.ratings || {})[d], (s.notes || {})[d])).join("")}</div>
       <div class="card card-pad form">${(q.questions || []).map(([qid, text]) => `<div class="field"><label for="q-${esc(qid)}">${esc(text)}</label><textarea id="q-${esc(qid)}" name="q_${esc(qid)}">${esc((s.answers || {})[qid] || "")}</textarea></div>`).join("")}</div>
       <div class="notice bad hidden" data-form-error></div>
       <div class="form-actions"><button type="button" class="btn" data-act="back">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
@@ -6113,9 +6129,9 @@ function viewRater(token) {
       <p class="muted small" style="margin:8px 0 0">${scaleKey(q.scale)}</p></div>
     <form class="form" data-form="rate" data-token="${esc(token)}" novalidate>
       <div class="card card-pad form"><div class="field"><label for="r-role">Your role <span class="req-star">*</span></label><select id="r-role" name="role" required><option value="">Select…</option>${(q.raterRoles && q.raterRoles.length ? q.raterRoles : (S.cur.msf || {}).raterRoles || []).map((r) => `<option>${esc(r)}</option>`).join("")}</select><div class="hint">Only used to group answers, for example nurses or consultants.</div></div></div>
-      <div class="card card-pad form">${q.domains.map(([d, name]) => segRow(`m_${d}`, name, q.scale, null)).join("")}</div>
-      <div class="card card-pad form">${(q.questions || []).map(([qid, text]) => `<div class="field"><label for="q-${esc(qid)}">${esc(text)}</label><textarea id="q-${esc(qid)}" name="q_${esc(qid)}"></textarea></div>`).join("")}
-        <p class="muted small" style="margin:0">Please don't include patient details.</p></div>
+      <div class="card card-pad form"><p class="muted small" style="margin:0">Add a comment or example under any rating. Please don't include patient details, or anything that would show who you are.</p>
+        ${q.domains.map(([d, name]) => noteRow(d, name, q.scale, null)).join("")}</div>
+      <div class="card card-pad form">${(q.questions || []).map(([qid, text]) => `<div class="field"><label for="q-${esc(qid)}">${esc(text)}</label><textarea id="q-${esc(qid)}" name="q_${esc(qid)}"></textarea></div>`).join("")}</div>
       <div class="notice bad hidden" data-form-error></div>
       <button type="submit" class="btn btn-primary btn-block">Submit feedback</button>
     </form>`);
@@ -6127,7 +6143,9 @@ function readSeg(q, fd, prefix) {
   q.domains.forEach(([d, name]) => { const v = fd.get(`${prefix}${d}`); if (v) ratings[d] = String(v); else missing.push(name); });
   const answers = {};
   (q.questions || []).forEach(([qid]) => { const v = String(fd.get(`q_${qid}`) || "").trim(); if (v) answers[qid] = v; });
-  return { ratings, missing, answers };
+  const notes = {};
+  q.domains.forEach(([d]) => { const v = String(fd.get(`n_${d}`) || "").trim().slice(0, 1000); if (v) notes[d] = v; });
+  return { ratings, missing, answers, notes };
 }
 const ASSESS_SUBMIT = {
   assess: submitAssess,
@@ -6149,9 +6167,9 @@ const ASSESS_SUBMIT = {
   },
   async msfself(form) {
     const m = S.msf.find((x) => x.id === form.dataset.id);
-    const { ratings, missing, answers } = readSeg(msfQ(m), new FormData(form), "m_");
+    const { ratings, missing, answers, notes } = readSeg(msfQ(m), new FormData(form), "m_");
     if (missing.length) { formError(form, `Answer every question (choose “unable to comment” if needed). Missing: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "…" : ""}`); return; }
-    await S.store.updateMsf(m.id, { self: { ratings, answers, at: nowIso() } });
+    await S.store.updateMsf(m.id, { self: { ratings, answers, notes, at: nowIso() } });
     toast("Self-assessment saved");
     afterForm(`#/msf/${m.id}`);
   },
@@ -6159,32 +6177,19 @@ const ASSESS_SUBMIT = {
     const m = S.msf.find((x) => x.id === form.dataset.msf);
     const fd = new FormData(form);
     const name = String(fd.get("label") || "").trim();
-    const email = lower(fd.get("email"));
+    const email = lower(fd.get("email")), role = String(fd.get("role") || "");
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { formError(form, "Add the rater's name and a valid email address."); return; }
     if (S.msfInvites.some((i) => i.msfId === m.id && lower(i.email) === email && !["cancelled", "removed"].includes(i.status))) { formError(form, "You've already added this email address in this round."); return; }
     if (email === lower(S.me.email)) { formError(form, "You can't rate yourself; use the self-assessment instead."); return; }
     if (signers().some((s) => lower(s.email) === email && (m.viewers || []).includes(s.id))) { formError(form, "They're your supervisor, and will read the results. Choose someone else."); return; }
-    await S.store.addMsfInvite({ msfId: m.id, fellowId: S.me.id, viewers: m.viewers || [], name, email });
+    if (!role) { formError(form, "Choose their role."); return; }
+    const id = await S.store.addMsfInvite({ msfId: m.id, fellowId: S.me.id, name, email, role });
     form.reset();
-    toast(`${name} added. Your supervisor approves them before the email goes out.`);
-  },
-  async "raters-approve"(form) {
-    const m = S.msf.find((x) => x.id === form.dataset.id), all = ratersProposed(m.id);
-    const ok = new Set(new FormData(form).getAll("ok"));
-    const yes = all.filter((i) => ok.has(i.id)), no = all.filter((i) => !ok.has(i.id));
-    if (!yes.length && !(await askConfirm(`Approve nobody? ${userName(m.fellowId)} will be asked to suggest other people.`, { ok: "Approve nobody" }))) return;
-    await S.store.approveRaters(m.id, yes, no);
-    S.route.form = false;
-    const name = yes.length === 1 ? yes[0].name : `${yes.length} raters`, email = yes[0] && yes[0].email, id = yes[0] && yes[0].id;
     if (S.store.mode === "demo") {
-      if (!yes.length) { toast("Nobody approved"); render(); return; }
-      S.sheet = `<h2>${yes.length === 1 ? "Email" : `${yes.length} emails`} sent (demo)</h2><p class="muted small" style="margin:0 0 10px">In the live app each rater gets their own email. Nobody in the programme sees the links.</p>${emailPreviewHTML(m, yes[0])}
-        <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="demo-open-invite" data-id="${esc(id)}">Open the link as ${esc(yes[0].name)} (demo)</button></div>`;
+      S.sheet = `<h2>Email sent (demo)</h2><p class="muted small" style="margin:0 0 10px">In the live app this goes straight to ${esc(name)}, and you never see the link.</p>${emailPreviewHTML(m, { name, email })}
+        <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="demo-open-invite" data-id="${esc(id)}">Open the link as ${esc(name)} (demo)</button></div>`;
       renderSheet();
-    } else {
-      toast(!yes.length ? "Nobody approved" : mailUrl() ? `Approved. ${name} should get the email within a few minutes.` : `Approved ${name}. The email will go out once email sending is set up.`);
-      render();
-    }
+    } else toast(mailUrl() ? `${name} should get the email within a few minutes.` : `${name} added. The email will go out once email sending is set up.`);
   },
   async release(form) {
     const m = S.msf.find((x) => x.id === form.dataset.id);
@@ -6204,12 +6209,12 @@ const ASSESS_SUBMIT = {
     const q = normQ(st.doc.questionnaire) || S.cur.msf;
     const fd = new FormData(form);
     const role = String(fd.get("role") || "");
-    const { ratings, missing, answers } = readSeg(q, fd, "m_");
+    const { ratings, missing, answers, notes } = readSeg(q, fd, "m_");
     const errs = [];
     if (!role) errs.push("Choose your role");
     if (missing.length) errs.push(`Answer every question (choose “unable to comment” if you can't). Missing: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "…" : ""}`);
     if (errs.length) { formError(form, errs); return; }
-    await S.store.submitMsfResponse(st.token, { msfId: st.doc.msfId, fellowId: st.doc.fellowId, viewers: st.doc.viewers || [], role, ratings, answers }, st.doc.inviteId);
+    await S.store.submitMsfResponse(st.token, { msfId: st.doc.msfId, fellowId: st.doc.fellowId, viewers: st.doc.viewers || [], role, ratings, answers, notes }, st.doc.inviteId);
     S.rater = { ...st, status: "done" };
     render();
     window.scrollTo(0, 0);
@@ -6237,7 +6242,7 @@ const ASSESS_ACTIONS = {
     if (!cfg) { toast("MSF isn't set up in the curriculum."); return; }
     if (!msfOpen()) { toast("Multi-source feedback opens once your programme's email is set up."); return; }
     if (!(S.me.supervisorIds || []).length) { toast("You need an assigned supervisor before starting MSF."); return; }
-    if (!(await askConfirm(`Start a new MSF round? You'll nominate raters and send each a link. Results need at least ${cfg.minResponses} responses and are released by your supervisor.`, { ok: "Start" }))) return;
+    if (!(await askConfirm(`Start a new MSF round? You'll choose the raters, and each gets an email with a private link. Results need at least ${cfg.minResponses} responses and are released by your supervisor.`, { ok: "Start" }))) return;
     const id = await S.store.createMsf({ fellowId: S.me.id, fellowName: S.me.name, viewers: [...S.me.supervisorIds], status: "open", minResponses: cfg.minResponses || 0, questionnaire: toStoredQ(cfg) });
     go(`#/msf/${id}`);
   },
@@ -6963,7 +6968,7 @@ function progressChecks(fid) {
 const latestCheck = (fid) => progressChecks(fid)[0] || null;
 const checkLine = (c) => `${c.what} · ${c.by ? `${c.by}, ` : ""}${fmtDate(String(c.at).slice(0, 10))}`;
 function checkChip(c) {
-  if (!c) return `<span class="status s-neutral"><span class="dot">·</span>No check yet</span>`;
+  if (!c) return `<span class="status s-neutral"><span class="dot">·</span>No progress check</span>`;
   return `<span class="status s-${c.level.tone}" title="${esc(checkLine(c))}"><span class="dot">${c.level.icon}</span>${esc(c.level.name)}</span>`;
 }
 
@@ -7094,12 +7099,12 @@ function fellowAreaTiles(ev) {
 }
 function fellowCard({ f, ev, flags, check }) {
   const tone = check ? check.level.tone : "neutral";
-  const r = check ? { icon: check.level.icon, label: check.level.name } : { icon: "·", label: "No check yet" };
+  const r = check ? { icon: check.level.icon, label: check.level.name } : { icon: "·", label: "No progress check" };
   const sorted = flags.slice().sort((a, b) => (a.sev === "critical" ? 0 : 1) - (b.sev === "critical" ? 0 : 1));
   const shown = sorted.slice(0, 3);
   const away = ev.nowBlock && S.cur.rota && ev.nowBlock.block !== S.cur.rota.defaultBlock ? rotaBlock(S.cur, ev.nowBlock.block).name : "";
   const sub = [trainingLabel(ev.win, f.startDate), away ? `on ${away}` : "", ev.pending ? `${ev.pending} awaiting sign-off` : ""].filter(Boolean).join(" · ");
-  return `<article class="fcard t-${tone}" data-act="nav" data-to="#/fellow/${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.name)}: last check ${esc(r.label)}, ${flags.length} reminder${flags.length === 1 ? "" : "s"}">
+  return `<article class="fcard t-${tone}" data-act="nav" data-to="#/fellow/${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.name)}: ${check ? `last check ${esc(r.label)}` : "no progress check yet"}, ${flags.length} reminder${flags.length === 1 ? "" : "s"}">
     <div class="fcard-top"><div class="fcard-id"><div class="avatar" aria-hidden="true">${esc(initials(f.name))}</div><div><h2>${esc(f.name)}</h2><div class="sub">${esc(sub)}</div></div></div><span class="tone-pill t-${tone}"${check ? ` title="${esc(checkLine(check))}"` : ""}>${r.icon} ${esc(r.label)}</span></div>
     <div class="ftiles">${fellowAreaTiles(ev)}</div>
     ${shown.length ? `<ul class="fflags">${shown.map((x) => `<li class="sev-${x.sev}"><a href="#" data-act="nav" data-to="${esc(x.to)}"><b aria-hidden="true">${SEV[x.sev][1]}</b><span>${esc(x.text)}</span></a></li>`).join("")}${sorted.length > 3 ? `<li class="more"><a href="#" data-act="nav" data-to="#/fellow/${esc(f.id)}"><b></b><span>${sorted.length - 3} more</span></a></li>` : ""}</ul>` : ""}
@@ -7116,11 +7121,11 @@ function viewCohort(list, { pd }) {
   const view = S.ui.cohortView === "table" ? "table" : "cards";
   const toggle = `<div class="seg-toggle" role="group" aria-label="Cohort view"><button class="${view === "cards" ? "on" : ""}" data-act="cohort-view" data-view="cards" aria-pressed="${view === "cards"}">Cards</button><button class="${view === "table" ? "on" : ""}" data-act="cohort-view" data-view="table" aria-pressed="${view === "table"}">Table</button></div>`;
   const legendPills = `<div class="area-legend" aria-label="Area colours">${Object.values(AREA).map((a) => `<span style="--area:${a.colour}">${esc(a.name)}</span>`).join("")}</div>
-    <p class="tile-key">Tiles show progress towards each area's targets: ✓ complete, ! a due date has passed. The pill is the latest progress check by a supervisor or the programme director.</p>`;
+    <p class="tile-key">Tiles show progress towards each area's targets: ✓ complete, ! a due date has passed. The pill is the latest progress check: a supervisor's overall judgement in a quarterly formative, or an end-of-year outcome. “No progress check” means none has been recorded yet.</p>`;
   const head = whead({
     title: pd ? "Cohort" : "My fellows", colour: pd ? WC.year : AREA.procedures.colour, dark: pd,
     kicker: ayLabel(ayStartFor(new Date())), big: String(list.length), unit: ` fellow${list.length === 1 ? "" : "s"}`,
-    sub: `${esc(checks.line)} · ${allFlags.length} reminder${allFlags.length === 1 ? "" : "s"} · <a href="#" data-act="nav" data-to="#/queue">${pendingAll} awaiting sign-off</a>`,
+    sub: `${esc(checks.line)} · ${allFlags.length} reminder${allFlags.length === 1 ? "" : "s"}${pendingAll ? ` · <a href="#" data-act="nav" data-to="#/queue">${pendingAll} awaiting sign-off</a>` : ""}`,
     acts: [list.length ? act("cards", "Cards", `data-act="cohort-view" data-view="cards"`, { on: view === "cards" }) : null, list.length ? act("table", "Table", `data-act="cohort-view" data-view="table"`, { on: view === "table" }) : null,
       act("cal", "Rotations", navAttr("#/rota")), pd ? act("users", "People", navAttr("#/people")) : null]
   });
@@ -7156,7 +7161,7 @@ function checkCounts(rows) {
   const n = (id) => rows.filter((r) => r.check && r.check.level.id === id).length;
   const none = rows.filter((r) => !r.check).length;
   const concerns = n("concerns") + n("support");
-  const parts = [n("ontrack") ? `${n("ontrack")} on track` : "", n("concerns") ? `${n("concerns")} with some concerns` : "", n("support") ? `${n("support")} needing support` : "", none ? `${none} not checked yet` : ""].filter(Boolean);
+  const parts = [n("ontrack") ? `${n("ontrack")} on track` : "", n("concerns") ? `${n("concerns")} with some concerns` : "", n("support") ? `${n("support")} needing support` : "", none ? `${none} with no progress check yet` : ""].filter(Boolean);
   return { concerns, none, line: parts.join(", ") || "No checks yet" };
 }
 
@@ -7767,7 +7772,6 @@ function viewSupHome() {
   const cards = rows.map(({ f, ev }) => staffFellowCard(f, ev, q, due)).join("");
   const other = [
     ...todo.map((a) => `<button class="w-row" ${navAttr(`#/assessment/${a.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">${esc(formAbbr(a.formId))}</span><span class="w-row-m"><span class="w-row-t">${esc(formById(S.cur, a.formId).name)} · ${esc(userName(a.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">Requested ${esc(fmtDate((a.request || {}).date))}</span></span></button>`),
-    ...ratersToApprove().map((g) => `<button class="w-row" ${navAttr(`#/msf/${g.m.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">MSF</span><span class="w-row-m"><span class="w-row-t">Approve ${ibPlural(g.list.length, "rater")} · ${esc(userName(g.m.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">Emails go out once you approve</span></span></button>`),
     ...ready.map((m) => `<button class="w-row" ${navAttr(`#/msf/${m.id}`)}><span class="w-tile" style="--c:${AREA.assessments.colour}">MSF</span><span class="w-row-m"><span class="w-row-t">Multi-source feedback · ${esc(userName(m.fellowId).replace(/^Dr /, ""))}</span><span class="w-row-s">${msfResponseCount(m.id)} responses · ready to release</span></span></button>`),
     ...revs.map((r) => `<button class="w-row" ${navAttr(`#/review/${r.id}`)}><span class="w-tile plain">${icon("star", 22)}</span><span class="w-row-m"><span class="w-row-t">${esc(r.title)}</span><span class="w-row-s">${esc(userName(r.fellowId))} · your report</span></span></button>`)
   ];
@@ -8722,7 +8726,6 @@ function inboxNeeds() {
   }
   if (curIsStale()) out.push({ colour: WC.alarm, icon: "refresh", title: "Programme setup needs updating", sub: "A newer version is ready.", go: "Update", act: "restore-cur", n: 1 });
   if (me.role === "pd") fellows().filter(readyToComplete).forEach((f) => out.push({ colour: AREA.projects.colour, icon: "star", title: `${ibNoDr(f.name)} has finished`, sub: "Training is over and the final outcome is recorded.", go: "Complete", act: "complete-fellow", id: f.id, n: 1 }));
-  ratersToApprove().forEach((g) => out.push({ colour: AREA.assessments.colour, icon: "users", title: `Approve ${ibPlural(g.list.length, "feedback rater")}`, sub: `Suggested by ${userName(g.m.fellowId)}`, go: "Check", to: `#/msf/${g.m.id}`, n: 1 }));
   const q = queueEntries("mine"), todo = assessToDo(), ready = msfReady("mine"), revs = reviewsForMe();
   const n = q.length + todo.length + ready.length + revs.length;
   if (n) {
