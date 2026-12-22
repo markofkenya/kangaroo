@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jy8uNgmHqMDFCNKR75SZfc5A0BfZjhX0qG2LZDuAI2c=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MUWrXzlDIQK7vz2geWufoKRKXC14+bQbvGJDl8eKWa4=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -563,8 +563,10 @@ body.focus .check input { accent-color: #D3F69C; }
 .type-btn:hover { border-color: var(--text); }
 .type-btn .type-ic { width: 40px; height: 40px; border-radius: 12px; }
 .type-btn.on { border-color: var(--text); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom)); background: #1E1E1E; color: #F4F3EE; padding: 15px 22px; border-radius: 999px; font-size: 15.5px; font-weight: 700; z-index: 60; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); max-width: calc(100% - 32px); display: flex; gap: 10px; align-items: center; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom)); background: #1E1E1E; color: #F4F3EE; padding: 15px 22px; border-radius: 999px; font-size: 15.5px; font-weight: 700; z-index: 60; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); width: max-content; max-width: calc(100% - 32px); display: flex; gap: 10px; align-items: center; }
 .toast::before { content: "✦"; color: #D3F69C; }
+.toast-act { background: none; border: 0; color: #D3F69C; font: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; margin: -6px 0; cursor: pointer; white-space: nowrap; }
+body.focus .toast-act { color: #2E6B3A; }
 body.focus .toast { background: #F4F3EE; color: #121212; }
 body.focus .toast::before { color: #2E6B3A; }
 
@@ -653,6 +655,7 @@ body.focus .toast::before { color: #2E6B3A; }
 /* ---------- Offline ---------- */
 .net-bar { display: flex; align-items: center; justify-content: center; gap: 10px; background: #ECE9E1; color: #1E1E1E; font-size: 14px; font-weight: 600; padding: 9px 16px; border-bottom: 2px solid var(--line-ink); text-align: left; }
 .net-dot { width: 10px; height: 10px; border-radius: 50%; background: #6B6862; flex: none; }
+.load-bar { background: #F5C451; }
 @media print { .net-bar { display: none !important; } }
 
 /* ---------- New version ready (as in Outcome1) ---------- */
@@ -694,6 +697,8 @@ body.focus .update-pill button { background: #1E1E1E; color: #F4F3EE; }
 /* ---------- Opening screen ---------- */
 body.on-splash { background: #F4B683; }
 .splash { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #F4B683; color: #1E1E1E; }
+.splash-note { min-height: 76px; text-align: center; font-size: 16px; font-weight: 600; padding: 0 28px; }
+.splash-note p { margin: 0 0 14px; }
 .splash-word { font-size: 40px; font-weight: 900; letter-spacing: -0.05em; }
 
 /* ---------- Sign-in: Night ---------- */
@@ -3503,7 +3508,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.20.0 (safety fixes)";
+const APP_VERSION = "0.21.0 (bin, backups and loading)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3629,10 +3634,6 @@ class DemoStore {
     this.save();
     return e.id;
   }
-  async deleteEntry(id) {
-    this.db.entries = this.db.entries.filter((e) => e.id !== id);
-    this.save();
-  }
   async decide(id, signoff) {
     const e = this.db.entries.find((x) => x.id === id);
     if (!e) throw new Error("Entry not found");
@@ -3673,6 +3674,13 @@ class DemoStore {
   async saveCurriculum(cur) { this.db.curriculum = clone(cur); this.save(); }
   watchCentre(cb) { return this.sub(() => cb(clone(this.db.centre || {}))); }
   watchExams(cb) { return this.sub(() => cb(clone(this.db.exams || {}))); }
+  watchConfig(name, cb) { return this.sub(() => cb(clone(this.db[`cfg_${name}`] || {}))); }
+  async saveConfig(name, data) { this.db[`cfg_${name}`] = { ...clone(data), updatedAt: nowIso() }; this.save(); }
+  async setups() { return clone(this.db.setupHistory || []); }
+  async keepSetup(item) { this.db.setupHistory = addSetup(this.db.setupHistory, item); this.save(); }
+  async binDoc(col, id) { const d = this.coll(col).find((x) => x.id === id); if (d) Object.assign(d, { deletedAt: nowIso(), deletedBy: this.me().id }); this.save(); }
+  async restoreDoc(col, id) { const d = this.coll(col).find((x) => x.id === id); if (d) Object.assign(d, { deletedAt: null, deletedBy: null }); this.save(); }
+  async clearDocs(steps) { steps.forEach((o) => { const [c, id] = o.path.split("/"); this.db[c] = this.coll(c).filter((x) => x.id !== id); }); this.save(); }
   async saveExams(x) { this.db.exams = { dates: clone(x.dates || {}), updatedAt: nowIso() }; this.save(); }
   async saveCentre(c) { this.db.centre = { name: c.name || "", logo: c.logo || "", updatedAt: nowIso() }; this.save(); }
 
@@ -3691,7 +3699,6 @@ class DemoStore {
     if (!a) throw new Error("Assessment not found");
     Object.assign(a, clone(patch), { updatedAt: nowIso() }); this.save();
   }
-  async deleteAssessment(id) { this.db.assessments = this.coll("assessments").filter((x) => x.id !== id); this.save(); }
   async createMsf(doc) {
     const m = { ...clone(doc), id: uidGen(), createdAt: nowIso(), updatedAt: nowIso() };
     this.coll("msf").push(m); this.save(); return m.id;
@@ -3895,25 +3902,35 @@ class FirebaseStore {
   watchMe(me, cb) {
     return this.F.onSnapshot(this.ref(`users/${me.id}`), (s) => { if (s.exists()) cb({ id: s.id, ...s.data() }); }, (e) => console.warn(e));
   }
-  watchUsers(cb) {
-    return this.F.onSnapshot(this.col("users"), (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn("users", e));
+  /* Follow a list. When this device holds nothing yet, the first answer is an empty one from its own
+     storage; that is not "no records", so wait for the server's. Failures are reported, not hidden. */
+  listen(name, q, cb) {
+    let first = true;
+    return this.F.onSnapshot(q, { includeMetadataChanges: true }, (qs) => {
+      if (first && !qs.docs.length && qs.metadata && qs.metadata.fromCache) return;
+      if (!first && qs.docChanges && !qs.docChanges().length) return;
+      first = false;
+      cb(qs.docs.map((d) => ({ id: d.id, ...d.data() })));
+    }, (e) => { console.warn(name, e); if (this.onListError) this.onListError(name, e); });
   }
-  watchInvites(cb) {
-    return this.F.onSnapshot(this.col("invites"), (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn("invites", e));
-  }
+  watchUsers(cb) { return this.listen("users", this.col("users"), cb); }
+  watchInvites(cb) { return this.listen("invites", this.col("invites"), cb); }
   watchEntries(me, cb) {
     const F = this.F;
     let q;
     if (me.role === "pd") q = this.col("entries");
     else if (me.role === "supervisor") q = F.query(this.col("entries"), F.where("viewers", "array-contains", me.id));
     else q = F.query(this.col("entries"), F.where("fellowId", "==", me.id));
-    return F.onSnapshot(q, (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn("entries", e));
+    return this.listen("entries", q, cb);
   }
   watchCurriculum(cb) {
+    // If the programme's own setup can't be read, say so rather than quietly using the built-in sample.
+    const failed = (e) => { console.warn("setup", e); if (this.onListError) this.onListError("cur", e); };
     return this.F.onSnapshot(this.ref("config/curriculum"), (s) => {
-      if (!s.exists()) return cb(clone(SAMPLE_CURRICULUM));
-      try { cb(JSON.parse(s.data().json)); } catch (e) { cb(clone(SAMPLE_CURRICULUM)); }
-    }, () => cb(clone(SAMPLE_CURRICULUM)));
+      if (!s.exists()) { if (!(s.metadata && s.metadata.fromCache)) cb(clone(SAMPLE_CURRICULUM)); return; }
+      let c; try { c = JSON.parse(s.data().json); } catch (e) { failed(e); return; }
+      cb(c);
+    }, failed);
   }
 
   async saveEntry(entry) {
@@ -3931,7 +3948,9 @@ class FirebaseStore {
     await this.commit([{ t: "update", path: `entries/${id}`, data: e }]);
     return id;
   }
-  async deleteEntry(id) { await this.commit([{ t: "delete", path: `entries/${id}` }]); }
+  async binDoc(col, id) { await this.commit([{ t: "update", path: `${col}/${id}`, data: { deletedAt: nowIso(), deletedBy: this.auth.currentUser.uid } }]); }
+  async restoreDoc(col, id) { await this.commit([{ t: "update", path: `${col}/${id}`, data: { deletedAt: null, deletedBy: null } }]); }
+  async clearDocs(steps) { await this.commit(steps); }
   async decide(id, signoff) {
     await this.commit([{ t: "update", path: `entries/${id}`, data: {
       status: signoff.decision === "signed" ? "signed" : "returned",
@@ -4007,6 +4026,12 @@ class FirebaseStore {
   watchCentre(cb) {
     return this.F.onSnapshot(this.ref("config/centre"), (s) => cb(s.exists() ? s.data() : {}), () => cb({}));
   }
+  watchConfig(name, cb) {
+    return this.F.onSnapshot(this.ref(`config/${name}`), (s) => cb(s.exists() ? s.data() : {}), (e) => { console.warn(name, e); cb({}); });
+  }
+  async saveConfig(name, data) { await this.commit([{ t: "set", path: `config/${name}`, data: { ...clone(data), updatedAt: nowIso(), updatedBy: this.auth.currentUser.uid } }]); }
+  async setups() { const d = await this.fromServer("config/setupHistory"); return (d && d.items) || []; }
+  async keepSetup(item) { await this.commit([{ t: "set", path: "config/setupHistory", data: { items: addSetup(await this.setups(), item) } }]); }
   watchExams(cb) {
     return this.F.onSnapshot(this.ref("config/exams"), (s) => cb(s.exists() ? s.data() : {}), () => cb({}));
   }
@@ -4024,7 +4049,7 @@ class FirebaseStore {
     if (me.role === "pd") q = this.col(name);
     else if (me.role === "supervisor") q = F.query(this.col(name), F.where("viewers", "array-contains", me.id));
     else q = F.query(this.col(name), F.where("fellowId", "==", me.id));
-    return F.onSnapshot(q, (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn(name, e));
+    return this.listen(name, q, cb);
   }
   watchAssessments(me, cb) { return this.watchScoped("assessments", me, cb); }
   watchMsf(me, cb) { return this.watchScoped("msf", me, cb); }
@@ -4038,15 +4063,14 @@ class FirebaseStore {
     return r.id;
   }
   async updateAssessment(id, patch) { await this.commit([{ t: "update", path: `assessments/${id}`, data: { ...clone(patch), updatedAt: nowIso() } }]); }
-  async deleteAssessment(id) { await this.commit([{ t: "delete", path: `assessments/${id}` }]); }
   async createMsf(doc) {
     const r = this.F.doc(this.col("msf")); await this.commit([{ t: "set", path: `msf/${r.id}`, data: { ...clone(doc), createdAt: nowIso(), updatedAt: nowIso() } }]);
     return r.id;
   }
   async updateMsf(id, patch) { await this.commit([{ t: "update", path: `msf/${id}`, data: { ...clone(patch), updatedAt: nowIso() } }]); }
   pingMail() {
-    if (!MAIL_SERVICE_URL) return;
-    fetch(MAIL_SERVICE_URL, { method: "POST", mode: "no-cors", body: "run" }).catch(() => {});
+    if (!mailUrl()) return;
+    fetch(mailUrl(), { method: "POST", mode: "no-cors", body: "run" }).catch(() => {});
   }
   async addMsfInvite(doc) {
     const r = this.F.doc(this.col("msfInvites")); await this.commit([{ t: "set", path: `msfInvites/${r.id}`, data: { ...clone(doc), status: "pending", responded: false, sendCount: 0, createdAt: nowIso(), updatedAt: nowIso() } }]);
@@ -4531,7 +4555,7 @@ async function outboxRefused(it, err) {
     if (await obTryAgain(it)) { await outboxDone(it); return; }
   }
   // A refused removal needs nothing rescued: say so and leave the record as it is.
-  if (it.steps.every((o) => o.t === "delete")) {
+  if (it.steps.every((o) => o.t === "delete" || (o.data && o.data.deletedAt))) {
     await outboxDone({ ...it, state: "refused" });
     toast("That couldn't be deleted, so it's still there.");
     return;
@@ -4719,6 +4743,165 @@ const OUTBOX_ACTIONS = {
   async "ob-copy"() {
     const t = $("#ob-text");
     try { await navigator.clipboard.writeText(t.value); toast("Copied"); } catch (e) { t.focus(); t.select(); toast("Select the text and copy it"); }
+  }
+};
+
+/* =====================================================================
+   KEEPING THINGS SAFE: the bin, earlier versions of the programme setup,
+   the full backup download, and the email address the app uses.
+   ===================================================================== */
+
+/* ---------- the bin ----------
+   Deleting an entry, assessment or review only marks it (deletedAt), so it can be put back for
+   30 days with its files, feedback and sign-off. The marked ones are kept out of every list and
+   count. After 30 days the programme director's app clears them for good. */
+const BIN_DAYS = 30;
+const BIN_COLS = ["entries", "assessments", "reviews"];
+const BIN = { entries: [], assessments: [], reviews: [] };
+function withoutBin(col, list) { BIN[col] = list.filter((d) => d.deletedAt); return list.filter((d) => !d.deletedAt); }
+/* Every record, binned ones too, for changes that must reach them all (such as new supervisors). */
+function allRecords() { return { ...Object.fromEntries(SHARED_COLS.map((c) => [c, S[c] || []])), ...Object.fromEntries(BIN_COLS.map((c) => [c, [...S[c], ...BIN[c]]])) }; }
+const binAge = (d) => Math.floor((Date.now() - new Date(d.deletedAt).getTime()) / DAY_MS);
+const binLeft = (d) => Math.max(0, BIN_DAYS - binAge(d));
+function binList() {
+  return BIN_COLS.flatMap((col) => BIN[col].map((d) => ({ col, d }))).filter(({ d }) => S.me && (S.me.role === "pd" || d.fellowId === S.me.id))
+    .sort((a, b) => String(b.d.deletedAt).localeCompare(String(a.d.deletedAt)));
+}
+const binTitle = ({ col, d }) => (col === "entries" ? entryTitle(S.cur, d) : col === "assessments" ? formById(S.cur, d.formId).name : d.title || "Review");
+const binKind = ({ col, d }) => (col === "entries" ? entryType(S.cur, d.type).name : col === "assessments" ? "Assessment" : "Review");
+async function toBin(col, id, thing) {
+  await S.store.binDoc(col, id);
+  toast(`${thing} moved to the bin`, { label: "Undo", attrs: `data-act="bin-restore" data-col="${esc(col)}" data-id="${esc(id)}"` });
+}
+function viewBin() {
+  const list = binList(), pd = S.me.role === "pd";
+  const rows = list.map((x) => {
+    const left = binLeft(x.d);
+    const sub = [pd ? userName(x.d.fellowId) : "", binKind(x), `deleted ${ibWhen(x.d.deletedAt).replace(/^\d\d:\d\d$/, "today")}${x.d.deletedBy && x.d.deletedBy !== S.me.id ? ` by ${userName(x.d.deletedBy)}` : ""}`].filter(Boolean).join(" · ");
+    const at = `data-col="${esc(x.col)}" data-id="${esc(x.d.id)}"`;
+    return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(binTitle(x))}</div><div class="row-sub">${esc(sub)}</div><div class="row-sub">${left ? `${left} day${left === 1 ? "" : "s"} left` : "Cleared today"}</div></div>
+      <div class="rater-actions"><button class="btn btn-sm btn-primary" data-act="bin-restore" ${at}>Put back</button><button class="btn btn-sm btn-ghost" data-act="bin-purge" ${at}>Delete now</button></div></li>`;
+  }).join("");
+  return `${whead({ title: "Bin", colour: WC.people, compact: true })}
+    <p class="page-lead">Deleted items stay here for ${BIN_DAYS} days, then they're cleared for good.</p>
+    <div class="card">${list.length ? `<ul class="list">${rows}</ul>` : `<div class="empty">The bin is empty.</div>`}</div>`;
+}
+/* Everything that goes with a record when it is cleared for good. */
+function binSteps({ col, d }) {
+  const del = (path) => ({ t: "delete", path });
+  const files = (d.attachments || []).map((f) => del(`files/${f.id}`));
+  const sess = col === "entries" ? S.tfSessions.filter((s) => s.entryId === d.id) : [];
+  const answers = S.me.role === "pd" ? S.tfResponses.filter((r) => sess.some((s) => s.id === r.sessionId)).map((r) => del(`tfResponses/${r.id}`)) : [];
+  return { main: del(`${col}/${d.id}`), rest: [...files, ...answers, ...sess.map((s) => del(`tfSessions/${s.id}`))] };
+}
+async function purge(x) {
+  const { main, rest } = binSteps(x);
+  await S.store.clearDocs([main]);
+  for (const step of rest) { try { await S.store.clearDocs([step]); } catch (e) { /* already gone */ } }
+}
+let purgedFor = null;
+async function clearOldBin() {
+  if (!S.me || S.me.role !== "pd" || purgedFor === S.me.id || !recordsLoaded() || navigator.onLine === false) return;
+  purgedFor = S.me.id;
+  for (const x of binList().filter(({ d }) => binAge(d) >= BIN_DAYS)) { try { await purge(x); } catch (e) { console.warn("bin", e); } }
+}
+
+/* ---------- earlier versions of the programme setup ---------- */
+/* Every change to the setup keeps a copy of the one before it. */
+async function changeSetup(next, why) {
+  if (navigator.onLine === false) throw new Error("You need a connection to change the programme setup.");
+  if (S.loadFailed && S.loadFailed.has("cur")) throw new Error("The current setup hasn't loaded, so it can't be changed yet. Reopen the app and try again.");
+  await S.store.keepSetup({ at: nowIso(), by: S.me.id, byName: S.me.name, why, json: JSON.stringify(S.cur) });
+  await S.store.saveCurriculum(next);
+  S.cur = next;
+}
+/* Up to ten earlier setups, newest first, inside the size one database record can hold. */
+function addSetup(items, item) {
+  const out = [item, ...(items || [])].slice(0, 10);
+  while (out.length > 1 && JSON.stringify(out).length > 900000) out.pop();
+  return out;
+}
+async function openSetups() {
+  S.sheet = `<h2>Earlier setups</h2><p class="muted">Loading…</p>`; renderSheet();
+  let items = [];
+  try { items = await S.store.setups(); } catch (e) { S.sheet = null; renderSheet(); toast("Couldn't load them. Check your connection."); return; }
+  S.ui.setups = items;
+  const rows = items.map((x, i) => `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(fmtDate(toISO(new Date(x.at))))}, ${esc(`${new Date(x.at).getHours()}`.padStart(2, "0"))}:${esc(`${new Date(x.at).getMinutes()}`.padStart(2, "0"))}</div><div class="row-sub">${esc([x.why, x.byName].filter(Boolean).join(" · "))}</div></div><div class="rater-actions"><button class="btn btn-sm" data-act="setup-version" data-i="${i}">Go back to this</button></div></li>`).join("");
+  S.sheet = `<h2>Earlier setups</h2><p class="muted small" style="margin:0 0 10px">The setup as it was just before each change.</p>${rows ? `<ul class="list">${rows}</ul>` : `<div class="empty">None yet. A copy is kept each time the setup changes.</div>`}
+    <div class="btn-row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="close-sheet-btn">Close</button></div>`;
+  renderSheet();
+}
+
+/* ---------- the full backup ---------- */
+const BACKUP_KEY = "neo-backup-at";
+function backupCard() {
+  let last = ""; try { last = safeStorage().getItem(BACKUP_KEY) || ""; } catch (e) { /* ignore */ }
+  return `<div class="card card-pad"><h2>Backup</h2><p class="muted small" style="margin:6px 0 12px">Saves every record in one file. Keep it somewhere private: it holds everyone's portfolio, including feedback.${last ? ` Last saved on this device: ${esc(fmtDate(last.slice(0, 10)))}.` : ""}</p>
+    <div class="btn-row"><button class="btn btn-sm" data-act="backup">Download records</button><button class="btn btn-sm" data-act="backup" data-files="1">With photos and PDFs</button></div></div>`;
+}
+async function makeBackup(withFiles) {
+  if (!recordsLoaded()) { toast("Records are still loading. Try again in a few seconds."); return; }
+  const all = allRecords();
+  const out = { app: BRAND.name, version: APP_VERSION, savedAt: nowIso(), savedBy: S.me.name, project: (S.store.config || {}).projectId || "demo",
+    config: { curriculum: S.cur, centre: S.centre || {}, exams: S.exams || {}, deadlines: S.deadlines || {} }, users: S.users, invites: S.invites, records: { ...all, msfRaters: undefined } };
+  if (withFiles) {
+    const ids = [...new Set(all.entries.flatMap((e) => (e.attachments || []).map((f) => f.id)))];
+    out.files = []; let missed = 0;
+    for (let i = 0; i < ids.length; i++) {
+      if (i % 5 === 0) toast(`Fetching files: ${i + 1} of ${ids.length}`);
+      try { const f = await S.store.getDocById("files", ids[i]); if (f) out.files.push(f); else missed++; } catch (e) { missed++; }
+    }
+    if (missed) out.filesMissing = missed;
+  }
+  await deliverFile(new Blob([JSON.stringify(out)], { type: "application/json" }), `kangaroo-backup-${todayISO()}${withFiles ? "-with-files" : ""}.json`);
+  try { safeStorage().setItem(BACKUP_KEY, todayISO()); } catch (e) { /* ignore */ }
+}
+
+/* ---------- the email service ---------- */
+/* The address of the small Google script that sends emails. The director can add it in Settings. */
+const okMail = (u) => /^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(String(u || ""));
+const mailUrl = () => { const u = (S.mail || {}).url; return okMail(u) ? u : MAIL_SERVICE_URL; };
+/* Raters answer through a link that only the email service can make, so without it a round can't be completed. */
+const msfOpen = () => S.store.mode === "demo" || !!mailUrl();
+function mailCard() {
+  if (S.store.mode === "demo") return "";
+  const on = !!mailUrl();
+  return `<div class="card card-pad form" data-mail-form><div><h2>Email</h2><p class="muted small" style="margin:6px 0 0">${on ? "Invitations and feedback requests are emailed for you." : "Not set up yet. Invitations are copied and sent by hand, and multi-source feedback stays closed."}</p></div>
+    <div class="field"><label for="mail-url">Email service address</label><input id="mail-url" type="url" value="${esc((S.mail || {}).url || "")}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><div class="hint">From the setup guide, step "Email".</div></div>
+    <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-primary" data-act="save-mail">Save</button></div></div>`;
+}
+
+const SAFE_ACTIONS = {
+  async "bin-restore"(el) {
+    const undo = !!el.closest("#toast");
+    await S.store.restoreDoc(el.dataset.col, el.dataset.id);
+    toast("Put back");
+    if (undo) go(el.dataset.col === "entries" ? `#/entry/${el.dataset.id}` : el.dataset.col === "assessments" ? `#/assessment/${el.dataset.id}` : `#/review/${el.dataset.id}`);
+  },
+  async "bin-purge"(el) {
+    const x = binList().find((y) => y.col === el.dataset.col && y.d.id === el.dataset.id);
+    if (!x || !(await askConfirm(`Delete “${binTitle(x)}” for good? This can't be undone.`, { ok: "Delete for good", danger: true }))) return;
+    await purge(x);
+    toast("Deleted for good");
+  },
+  async setups() { await openSetups(); },
+  async "setup-version"(el) {
+    const x = (S.ui.setups || [])[Number(el.dataset.i)];
+    if (!x) return;
+    let c; try { c = JSON.parse(x.json); } catch (e) { toast("That copy can't be read."); return; }
+    if (!(await askConfirm(`Go back to the setup from before ${fmtDate(toISO(new Date(x.at)))}? It applies to everyone straight away. The one you have now is kept too.`, { ok: "Go back" }))) return;
+    await changeSetup(c, "Went back to an earlier setup");
+    toast("Done. The earlier setup is in use.");
+    render();
+  },
+  async backup(el) { await makeBackup(!!el.dataset.files); },
+  async "save-mail"() {
+    const url = String($("#mail-url").value || "").trim();
+    if (url && !okMail(url)) { toast("That doesn't look right. It starts with https://script.google.com/ and ends with /exec."); return; }
+    await S.store.saveConfig("mail", { url });
+    S.mail = { url };
+    toast(url ? "Saved. Emails are on." : "Saved. Emails are off.");
+    render();
   }
 };
 
@@ -5243,7 +5426,7 @@ function scaledMonth(m, win, scale) { return scale === false ? m : (m * win.mont
    (The month in each milestone of older setups is no longer used for dates.) */
 function projectDeadline(p, win) {
   if (!p || !p.required || !p.milestones.length) return null;
-  const d = p.deadline || {};
+  const d = (S.deadlines || {})[p.id] || p.deadline || {}; // the director's own date, kept apart from the setup
   const ids = p.milestones.map((m) => m[0]);
   const step = ids.includes(d.step) ? d.step : ids[ids.length - 1];
   const month = Math.min(win.months, Math.max(1, Math.round(Number(d.month) || win.months)));
@@ -5472,7 +5655,7 @@ function viewAssessments(u, self) {
     title: "Assessments", colour: AREA.assessments.colour, kicker: self ? "Formatives, MSF and exams" : `${u.name} · assessments`, big: pctText(prog), unit: "%",
     sub: `${(() => { const r = areaRating(items).rating; return r === "progress" ? "" : `${statusChip(r)} · `; })()}${esc(`${fmtNum(prog.done)} of ${fmtNum(prog.target)} complete${qf && qf.note ? ` · ${qf.note}` : ""}`)}`,
     tab: self ? { label: "Request assessment", right: `${(S.cur.assessmentForms || []).length} forms`, attrs: `data-act="form-picker"` } : { label: "Start an assessment", attrs: `data-act="form-picker" data-fellow="${esc(u.id)}"` },
-    acts: self ? [act("plus", "Request", `data-act="form-picker"`), openRound ? act("users", "Open MSF", navAttr(`#/msf/${openRound.id}`)) : act("users", "Start MSF", `data-act="start-msf"`), act("award", "Log exam", navAttr("#/log/new/exam"))] : [act("plus", "Assess", `data-act="form-picker" data-fellow="${esc(u.id)}"`)]
+    acts: self ? [act("plus", "Request", `data-act="form-picker"`), openRound ? act("users", "Open MSF", navAttr(`#/msf/${openRound.id}`)) : msfOpen() ? act("users", "Start MSF", `data-act="start-msf"`) : null, act("award", "Log exam", navAttr("#/log/new/exam"))] : [act("plus", "Assess", `data-act="form-picker" data-fellow="${esc(u.id)}"`)]
   });
   const reflectN = list.filter((a) => a.status === "completed").length;
   const declinedN = list.filter((a) => a.status === "declined").length;
@@ -5487,7 +5670,7 @@ function viewAssessments(u, self) {
       <div class="row-main"><div class="row-title">Multi-source feedback</div><div class="row-sub">Started ${esc(fmtDate((m.createdAt || "").slice(0, 10)))} · ${n} of ${msfMin(m)} responses${m.self ? "" : " · self-assessment to do"}</div></div>
       <div class="row-side">${tonePill(MSF_STATUS, m.status)}</div></li>`;
   }).join("");
-  const msfCard = `<div class="card"><div class="card-head"><h2>Multi-source feedback</h2></div>${rounds.length ? `<ul class="list">${msfRows}</ul>` : `<div class="empty">${self ? "No MSF rounds yet." : "No MSF rounds yet."}</div>`}</div>`;
+  const msfCard = `<div class="card"><div class="card-head"><h2>Multi-source feedback</h2></div>${rounds.length ? `<ul class="list">${msfRows}</ul>` : `<div class="empty">${msfOpen() ? "No MSF rounds yet." : "Multi-source feedback opens once your programme's email is set up."}</div>`}</div>`;
   const rows = list.map((a) => {
     const f = formById(S.cur, a.formId);
     const sub = [fmtDate((a.request || {}).date), `Assessor: ${userName(a.assessorId)}`].filter(Boolean).join(" · ");
@@ -5735,7 +5918,7 @@ function viewMsf(id) {
         <div class="field"><label for="ra-email">Email</label><input id="ra-email" type="email" name="email" placeholder="name@hospital.org" required autocomplete="off"></div></div>
         <div class="notice bad hidden" data-form-error></div>
         <div class="btn-row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" type="submit">Email feedback request</button></div></form>` : "";
-    const mailNote = S.store.mode === "firebase" && !MAIL_SERVICE_URL ? `<div class="notice warn" style="margin:0 16px 10px">Emails aren't being sent yet. Share each rater's link instead.</div>` : "";
+    const mailNote = !msfOpen() ? `<div class="notice warn" style="margin:0 16px 10px">Your programme's email isn't set up yet. Raters you add here will be asked as soon as it is.</div>` : "";
     const raterRows = invites.map((i) => {
       const open = !i.responded && i.status !== "cancelled";
       return `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)}${i.status === "failed" && i.error ? ` · ${esc(i.error)}` : ""}</div></div>
@@ -5866,7 +6049,7 @@ const ASSESS_SUBMIT = {
         <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="demo-open-invite" data-id="${esc(id)}">Open the link as ${esc(name)} (demo)</button></div>`;
       renderSheet();
     } else {
-      toast(MAIL_SERVICE_URL ? `Request queued. ${name} should get the email within a few minutes.` : `Added ${name}. The email will go out once email sending is set up.`);
+      toast(mailUrl() ? `Request queued. ${name} should get the email within a few minutes.` : `Added ${name}. The email will go out once email sending is set up.`);
     }
   },
   async release(form) {
@@ -5911,14 +6094,14 @@ const ASSESS_ACTIONS = {
     renderSheet();
   },
   async "delete-assess"(el) {
-    if (!(await askConfirm("Delete this assessment? This can't be undone.", { ok: "Delete", danger: true }))) return;
-    await S.store.deleteAssessment(el.dataset.id);
-    toast("Deleted");
+    if (!(await askConfirm(`Delete this assessment? You can put it back from the bin for ${BIN_DAYS} days.`, { ok: "Delete", danger: true }))) return;
+    await toBin("assessments", el.dataset.id, "Assessment");
     go(S.me.role === "fellow" ? "#/assess" : defaultRoute());
   },
   async "start-msf"() {
     const cfg = S.cur.msf;
     if (!cfg) { toast("MSF isn't set up in the curriculum."); return; }
+    if (!msfOpen()) { toast("Multi-source feedback opens once your programme's email is set up."); return; }
     if (!(S.me.supervisorIds || []).length) { toast("You need an assigned supervisor before starting MSF."); return; }
     if (!(await askConfirm(`Start a new MSF round? You'll nominate raters and send each a link. Results need at least ${cfg.minResponses} responses and are released by your supervisor.`, { ok: "Start" }))) return;
     const id = await S.store.createMsf({ fellowId: S.me.id, fellowName: S.me.name, viewers: [...S.me.supervisorIds], status: "open", minResponses: cfg.minResponses || 0, questionnaire: toStoredQ(cfg) });
@@ -6418,13 +6601,13 @@ const P3_SUBMIT = {
 
 const P3_ACTIONS = {
   async "save-deadlines"() {
-    const c = clone(S.cur);
-    (c.projects || []).forEach((p) => {
+    const items = { ...(S.deadlines || {}) };
+    (S.cur.projects || []).forEach((p) => {
       const st = document.querySelector(`[data-dl-step="${p.id}"]`), mo = document.querySelector(`[data-dl-month="${p.id}"]`);
-      if (st && mo) p.deadline = { step: st.value, month: Number(mo.value) };
+      if (st && mo) items[p.id] = { step: st.value, month: Number(mo.value) };
     });
-    await S.store.saveCurriculum(c);
-    S.cur = c;
+    await S.store.saveConfig("deadlines", { items });
+    S.deadlines = items;
     toast("Deadline saved");
     render();
   },
@@ -6442,9 +6625,8 @@ const P3_ACTIONS = {
     go(`#/review/${id}`);
   },
   async "delete-review"(el) {
-    if (!(await askConfirm("Delete this review? This can't be undone.", { ok: "Delete", danger: true }))) return;
-    await S.store.removeDoc("reviews", el.dataset.id);
-    toast("Review deleted");
+    if (!(await askConfirm(`Delete this review? You can put it back from the bin for ${BIN_DAYS} days.`, { ok: "Delete", danger: true }))) return;
+    await toBin("reviews", el.dataset.id, "Review");
     history.back();
   },
   print() {
@@ -6521,7 +6703,7 @@ function flagsFor(f, ev) {
     if (n >= msfMin(m)) add("warning", `MSF ready to release (${n} responses)`, `#/msf/${m.id}`);
   });
   // One month before the end of each training year, if no MSF has been released that year.
-  if (S.cur.msf && S.cur.msf.perYear && ev.win.started && !ev.win.finished) {
+  if (msfOpen() && S.cur.msf && S.cur.msf.perYear && ev.win.started && !ev.win.finished) {
     const yStart = addMonths(ev.win.start, (ev.win.year - 1) * 12);
     const yEnd = addMonths(ev.win.start, Math.min(ev.win.year * 12, ev.win.months));
     const now = new Date();
@@ -7523,7 +7705,7 @@ const lockText = (L) => `Your portfolio is locked for the end-of-year review. It
 /* Fellows can't change their portfolio during the week: every write goes through the store,
    so the store refuses them there. Reviews (self-assessment, acknowledging the outcome) and
    rotation acknowledgements stay open. */
-const LOCKED_METHODS = ["saveEntry", "deleteEntry", "reopen", "createAssessment", "updateAssessment", "deleteAssessment", "createMsf", "updateMsf", "addMsfInvite", "updateMsfInvite"];
+const LOCKED_METHODS = ["saveEntry", "binDoc", "restoreDoc", "clearDocs", "reopen", "createAssessment", "updateAssessment", "createMsf", "updateMsf", "addMsfInvite", "updateMsfInvite"];
 const LOCKED_COLLECTIONS = { createDoc: ["projects", "files", "tfSessions"], setDoc: ["projects", "files", "tfSessions"], patchDoc: ["projects", "files"], removeDoc: ["projects", "files"] };
 function guardStore(store) {
   const wrap = (k, test) => {
@@ -8973,18 +9155,21 @@ function onAuth(state) {
     if (!S.me || S.me.id !== state.me.id) { S.tour = null; S.ui.setupAll = false; }
     S.me = state.me;
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
-    S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; dataChanged(); }));
+    S.loaded = new Set(); S.loadFailed = new Set(); S.shown = false; S.loadFrom = Date.now();
+    S.store.onListError = (name) => { S.loadFailed.add(name); dataChanged(); };
+    S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; S.loaded.add("cur"); S.loadFailed.delete("cur"); dataChanged(); }));
+    S.unsubs.push(S.store.watchConfig("deadlines", (x) => { S.deadlines = x.items || {}; dataChanged(); }));
+    S.unsubs.push(S.store.watchConfig("mail", (x) => { S.mail = x; dataChanged(); }));
     S.unsubs.push(S.store.watchCentre((c) => { S.centre = c || {}; cacheCentre(S.centre); dataChanged(); }));
     S.unsubs.push(S.store.watchExams((x) => { S.exams = x || {}; dataChanged(); }));
-    S.unsubs.push(S.store.watchUsers((u) => { S.users = u; const m = u.find((x) => x.id === S.me.id); if (m) S.me = { ...S.me, ...m }; dataChanged(); }));
-    S.loaded = new Set();
-    S.unsubs.push(S.store.watchEntries(S.me, (e) => { S.entries = e; S.loaded.add("entries"); dataChanged(); }));
+    S.unsubs.push(S.store.watchUsers((u) => { S.users = u; S.loaded.add("users"); const m = u.find((x) => x.id === S.me.id); if (m) S.me = { ...S.me, ...m }; dataChanged(); }));
+    S.unsubs.push(S.store.watchEntries(S.me, (e) => { S.entries = withoutBin("entries", e); S.loaded.add("entries"); dataChanged(); }));
     if (S.me.role === "pd") S.unsubs.push(S.store.watchInvites((i) => { S.invites = i; dataChanged(); }));
-    S.unsubs.push(S.store.watchAssessments(S.me, (a) => { S.assessments = a; S.loaded.add("assessments"); dataChanged(); }));
+    S.unsubs.push(S.store.watchAssessments(S.me, (a) => { S.assessments = withoutBin("assessments", a); S.loaded.add("assessments"); dataChanged(); }));
     S.unsubs.push(S.store.watchMsf(S.me, (m) => { S.msf = m; S.loaded.add("msf"); dataChanged(); }));
     S.unsubs.push(S.store.watchMsfInvites(S.me, (r) => { S.msfInvites = r; S.loaded.add("msfInvites"); dataChanged(); }));
     S.unsubs.push(S.store.watchCol("projects", S.me, (r) => { S.projects = r; S.loaded.add("projects"); dataChanged(); }));
-    S.unsubs.push(S.store.watchCol("reviews", S.me, (r) => { S.reviews = r; S.loaded.add("reviews"); dataChanged(); }));
+    S.unsubs.push(S.store.watchCol("reviews", S.me, (r) => { S.reviews = withoutBin("reviews", r); S.loaded.add("reviews"); dataChanged(); }));
     S.unsubs.push(S.store.watchCol("rota", S.me, (r) => { S.rota = r; S.loaded.add("rota"); dataChanged(); }));
     S.unsubs.push(S.store.watchCol("tfSessions", S.me, (r) => { S.tfSessions = r; S.loaded.add("tfSessions"); dataChanged(); }));
     S.unsubs.push(S.store.watchCol("tfResponses", S.me, (r) => { S.tfResponses = r; S.loaded.add("tfResponses"); dataChanged(); }));
@@ -8998,7 +9183,7 @@ function onAuth(state) {
     S.me = null;
     S.tour = null;
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
-    OB.items = [];
+    OB.items = []; S.deadlines = null; S.mail = null; BIN_COLS.forEach((c) => { BIN[c] = []; });
   }
   render();
 }
@@ -9026,7 +9211,7 @@ const ROUTE_ROLES = {
   fellow: ["supervisor", "pd"], entry: ["fellow", "supervisor", "pd"],
   assess: ["fellow"], assessment: ["fellow", "supervisor", "pd"], msf: ["fellow", "supervisor", "pd"],
   more: ["fellow"], projects: ["fellow"], documents: ["fellow"], reviews: ["fellow"], review: ["fellow", "supervisor", "pd"],
-  year: ["fellow"], certificate: ["fellow"], tfposter: ["fellow", "supervisor", "pd"]
+  bin: ["fellow", "pd"], year: ["fellow"], certificate: ["fellow"], tfposter: ["fellow", "supervisor", "pd"]
 };
 const allowed = (name) => (ROUTE_ROLES[name] || []).includes(S.me.role);
 
@@ -9043,6 +9228,9 @@ function render() {
   S.tfHash = null;
   if (!S.auth) { setChrome("splash"); root.innerHTML = splashHTML(); return; }
   if (S.auth.status !== "ready") { setChrome("auth"); S.route = { name: "auth" }; root.innerHTML = renderAuth(); return; }
+  if (!S.shown && !firstLoadDone()) { showLoading(root); return; }
+  S.shown = true;
+  clearOldBin();
   setChrome("page");
   const r = parseRoute();
   if (!allowed(r.name)) { go(defaultRoute()); return; }
@@ -9067,6 +9255,33 @@ function render() {
   showUpdateBanner();
   // On a narrow screen the year-ahead timeline scrolls sideways: start it near today.
   $$(".yr").forEach((el) => { const t = $(".yr-g .yr-today", el); if (t && el.scrollWidth > el.clientWidth + 40) el.scrollLeft = Math.max(0, t.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientWidth * 0.45); });
+}
+/* Figures drawn before the records arrive would all read zero and "past due", so the opening screen
+   stays until each list has answered (from this device or the server) or failed. */
+const FIRST_LOAD = ["cur", "users", "entries", "assessments", "msf", "msfInvites", "projects", "reviews", "rota"];
+const firstLoadDone = () => FIRST_LOAD.every((c) => S.loaded.has(c) || S.loadFailed.has(c));
+let loadTimer = null;
+function showLoading(root) {
+  if (!$(".splash", root)) { setChrome("splash"); root.innerHTML = splashHTML(); }
+  const secs = (Date.now() - S.loadFrom) / 1000, off = navigator.onLine === false;
+  let note = $(".splash-note", root);
+  if (secs >= 1.5) {
+    if (!note) { note = document.createElement("div"); note.className = "splash-note"; note.setAttribute("role", "status"); $(".splash", root).appendChild(note); }
+    const slow = secs >= 9;
+    const html = `<p>${off ? "You're offline, and your records aren't on this device yet." : slow ? "Still loading. The connection looks slow." : "Loading your records…"}</p>${slow || off ? `<button class="btn" data-act="open-anyway">Open anyway</button>` : ""}`;
+    if (note.innerHTML !== html) note.innerHTML = html;
+  }
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(() => { if (S.auth && S.auth.status === "ready" && !S.shown) render(); }, secs < 1.5 ? 1500 - secs * 1000 + 20 : 1000);
+}
+/* Shown over the page when some records are missing, so a low figure isn't taken as the truth. */
+const LIST_NAME = { cur: "the programme setup", users: "people", entries: "the logbook", assessments: "assessments", msf: "feedback rounds", msfInvites: "feedback requests", msfResponses: "feedback", projects: "projects", reviews: "reviews", rota: "rotations", tfSessions: "teaching feedback", tfResponses: "teaching feedback", invites: "invitations" };
+function loadBarHTML() {
+  if (S.store.mode === "demo" || !S.loaded) return "";
+  const missing = FIRST_LOAD.filter((c) => !S.loaded.has(c)).concat([...(S.loadFailed || [])].filter((c) => !FIRST_LOAD.includes(c)));
+  if (!missing.length) return "";
+  const names = [...new Set(missing.map((c) => LIST_NAME[c] || c))];
+  return `<div class="net-bar load-bar" role="status"><span>${missing.length > 3 ? "Your records haven't loaded yet, so these figures aren't right." : `Not loaded: ${esc(ibShortList(names))}. Some figures may be too low.`}</span><button class="btn btn-sm" data-act="reload">Try again</button></div>`;
 }
 function view(r) {
   const p = r.parts;
@@ -9104,6 +9319,7 @@ function view(r) {
       return viewMsf(p[1]);
     case "curriculum": return viewCoverage(S.me, true);
     case "rotations": return viewMyRota(S.me, true);
+    case "bin": return viewBin();
     case "rota": return viewRota();
     case "tfresults": return viewTfResults(p[1]);
     case "queue": return viewQueue();
@@ -9153,7 +9369,7 @@ function shell(body) {
   return `
   <div class="app role-${role}">
     ${S.store.mode === "demo" ? `<div class="demo-banner">Demo: fictional data, kept in this browser only. <a href="#" data-act="profile">Switch person</a></div>` : ""}
-    ${netBarHTML()}${lockBar()}
+    ${netBarHTML()}${loadBarHTML()}${lockBar()}
     <main id="main" class="layout ${home ? "home" : "detail"} ${wide ? "wide" : "narrow"}">${body}</main>
     <div id="sheet-root">${sheetHTML()}</div>
     ${tourHTML()}
@@ -9784,7 +10000,8 @@ const recordsLoaded = () => SHARED_COLS.filter((c) => c !== "msfRaters").every((
 /* Fellows with records their current supervisors can't see (for example moved before version 0.20.0). */
 function unshared() {
   if (S.me.role !== "pd" || !recordsLoaded()) return [];
-  return fellows().filter((f) => f.active !== false).map((f) => ({ f, n: sharePlan(f.id, f.supervisorIds, S).length })).filter((x) => x.n);
+  const all = allRecords();
+  return fellows().filter((f) => f.active !== false).map((f) => ({ f, n: sharePlan(f.id, f.supervisorIds, all).length })).filter((x) => x.n);
 }
 function unsharedNotice() {
   const list = unshared();
@@ -9795,7 +10012,7 @@ function unsharedNotice() {
 async function shareRecords() {
   const list = unshared();
   let n = 0;
-  for (const { f } of list) { if (S.store.share) n += await S.store.share(f.id, f.supervisorIds || [], S); else { await S.store.updateUser(f.id, { supervisorIds: f.supervisorIds || [] }); n++; } }
+  for (const { f } of list) { if (S.store.share) n += await S.store.share(f.id, f.supervisorIds || [], allRecords()); else { await S.store.updateUser(f.id, { supervisorIds: f.supervisorIds || [] }); n++; } }
   toast(n ? "Done. Records match the current supervisors." : "Nothing to change");
   render();
 }
@@ -9809,7 +10026,7 @@ function viewPeople() {
     ${startDateOff(u) ? `<div class="row-sub" style="color:var(--warning-ink);font-weight:700">! Starts ${esc(fmtDate(u.startDate))}, not 1 ${esc(MONTH_LONG[(((S.cur.programme || {}).yearStartMonth || 9) - 1)])}: all their dates follow this</div>` : ""}</div><div class="row-side muted">›</div></li>`;
   const section = (r, label) => { const l = byRole(r); return `<div class="card"><div class="card-head"><h2>${label}</h2><span class="muted">${l.length}</span></div>${l.length ? `<ul class="list">${l.map(personRow).join("")}</ul>` : `<div class="empty">None yet.</div>`}</div>`; };
   const invCard = S.store.mode === "firebase" ? `<div class="card"><div class="card-head"><h2>Invited, not yet joined</h2><span class="muted">${invites.length}</span></div>${invites.length ? `<ul class="list">${invites.map((i) => `<li class="rater-row"><div class="row-main"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(i.email)} · ${esc(ROLE_NAME[i.role])} · ${esc(inviteEmailState(i))}</div></div>
-      <div class="rater-actions"><button class="btn btn-sm" data-act="invite-message" data-email="${esc(i.email)}">Copy invitation</button>${MAIL_SERVICE_URL ? `<button class="btn btn-sm" data-act="invite-resend" data-email="${esc(i.email)}">${i.emailStatus === "sent" ? "Email again" : "Send email"}</button>` : ""}<button class="btn btn-sm btn-danger" data-act="delete-invite" data-email="${esc(i.email)}">Cancel</button></div></li>`).join("")}</ul>` : `<div class="empty">No outstanding invitations.</div>`}</div>` : "";
+      <div class="rater-actions"><button class="btn btn-sm" data-act="invite-message" data-email="${esc(i.email)}">Copy invitation</button>${mailUrl() ? `<button class="btn btn-sm" data-act="invite-resend" data-email="${esc(i.email)}">${i.emailStatus === "sent" ? "Email again" : "Send email"}</button>` : ""}<button class="btn btn-sm btn-danger" data-act="delete-invite" data-email="${esc(i.email)}">Cancel</button></div></li>`).join("")}</ul>` : `<div class="empty">No outstanding invitations.</div>`}</div>` : "";
   const active = S.users.filter((u) => u.active !== false);
   const head = whead({
     title: "People", colour: WC.people, kicker: (S.cur.programme || {}).name || "Programme", big: String(active.length), unit: " people",
@@ -9843,7 +10060,7 @@ function viewPersonForm(id) {
       ${u && !isSelf ? `<label class="check"><input type="checkbox" name="active" ${u.active !== false ? "checked" : ""}> Active (untick to remove access but keep their records)</label>` : ""}
     </div>
     <div class="notice bad hidden" data-form-error></div>
-    <div class="form-actions"><button type="button" class="btn" data-act="nav" data-to="#/people">Cancel</button><button type="submit" class="btn btn-primary">${u ? "Save" : S.store.mode === "firebase" ? (MAIL_SERVICE_URL ? "Send invitation" : "Save invitation") : "Add"}</button></div>
+    <div class="form-actions"><button type="button" class="btn" data-act="nav" data-to="#/people">Cancel</button><button type="submit" class="btn btn-primary">${u ? "Save" : S.store.mode === "firebase" ? (mailUrl() ? "Send invitation" : "Save invitation") : "Add"}</button></div>
   </form>`;
 }
 
@@ -9851,7 +10068,7 @@ function viewPersonForm(id) {
 /* ---------- invitations ---------- */
 function appLink() { return `${location.origin}${location.pathname}`; }
 function inviteEmailState(i) {
-  if (!MAIL_SERVICE_URL) return "invitation not yet sent";
+  if (!mailUrl()) return "invitation not yet sent";
   if (i.emailStatus === "sent") return `invitation emailed ${fmtDate(String(i.emailSentAt || "").slice(0, 10))}`;
   if (i.emailStatus === "failed") return `email failed${i.emailError ? `: ${i.emailError}` : ""}`;
   if (i.emailStatus === "pending" || i.emailStatus === "resend") return "email on its way";
@@ -9872,7 +10089,7 @@ You can use it on your phone or a computer.`;
 }
 function openInviteMessage(i, justSaved) {
   S.sheet = `<h2>${justSaved ? "Invitation saved" : `Invitation for ${esc(i.name)}`}</h2>
-    <p class="muted small" style="margin:-6px 0 12px">${MAIL_SERVICE_URL ? (justSaved ? `Also emailed to ${esc(i.email)}.` : `Send to ${esc(i.email)}.`) : `Send this to ${esc(firstName(i.name) || i.name)} by email, SMS or WhatsApp.`}</p>
+    <p class="muted small" style="margin:-6px 0 12px">${mailUrl() ? (justSaved ? `Also emailed to ${esc(i.email)}.` : `Send to ${esc(i.email)}.`) : `Send this to ${esc(firstName(i.name) || i.name)} by email, SMS or WhatsApp.`}</p>
     <div class="field"><textarea id="invite-text" readonly style="min-height:220px">${esc(inviteText(i))}</textarea></div>
     <div class="btn-row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="close-sheet-btn">Close</button><button class="btn btn-primary" data-act="copy-invite">Copy message</button></div>`;
   renderSheet();
@@ -9898,12 +10115,14 @@ function viewSettings() {
     ${centreCard()}
     ${examCard()}
     ${projectDeadlineCard()}
+    ${mailCard()}
+    ${backupCard()}
     <div class="card"><div class="card-head"><h2>Curriculum in use</h2></div>
       <div class="kv"><div class="k">Programme</div><div class="v">${esc(c.programme.name)}</div>
       ${counts.map(([k, v]) => `<div class="k">${k}</div><div class="v num">${v}</div>`).join("")}</div></div>
     <div class="card card-pad form">
       <div><h2>Edit curriculum</h2><p class="muted small" style="margin:6px 0 0">Targets, topics, procedures and logbook forms. Changes apply to everyone.</p></div>
-      <div class="btn-row"><button class="btn btn-sm" data-act="download-cur">Download JSON</button><label class="btn btn-sm">Upload JSON<input type="file" accept="application/json,.json" data-act-change="upload-cur" hidden></label><button class="btn btn-sm btn-danger" data-act="restore-cur">Restore sample</button></div>
+      <div class="btn-row"><button class="btn btn-sm" data-act="download-cur">Download JSON</button><label class="btn btn-sm">Upload JSON<input type="file" accept="application/json,.json" data-act-change="upload-cur" hidden></label><button class="btn btn-sm" data-act="setups">Earlier setups</button><button class="btn btn-sm btn-danger" data-act="restore-cur">Restore sample</button></div>
       <div class="field"><label for="cur-json">Curriculum JSON</label><textarea id="cur-json" class="code" spellcheck="false">${esc(JSON.stringify(c, null, 2))}</textarea></div>
       <div class="notice hidden" data-cur-msg></div>
       <div class="btn-row" style="justify-content:flex-end"><button class="btn" data-act="validate-cur">Check</button><button class="btn btn-primary" data-act="save-cur">Save curriculum</button></div>
@@ -9972,6 +10191,7 @@ function openProfile() {
       ${S.me.role === "fellow" ? row("more", "More", navAttr("#/more")) : ""}
       ${pd ? row("cog", "Programme settings", navAttr("#/settings")) : ""}
       ${pd ? row("users", "People", navAttr("#/people")) : ""}
+      ${S.me.role !== "supervisor" ? row("trash", "Bin", navAttr("#/bin"), binList().length ? ibPlural(binList().length, "item") : "Empty") : ""}
       ${row("map", "Welcome tour", `data-act="tour-replay"`)}
       ${row("check", "Setup guide", `data-act="setup-show"`, (() => { const su = setupSteps(); return `${su.filter((x) => x.done).length} of ${su.length} done`; })())}
       ${row("logout", S.store.mode === "demo" ? "Switch person" : "Sign out", `data-act="sign-out"`)}
@@ -10064,13 +10284,14 @@ function authError(err) {
 
 /* ---------- toast ---------- */
 let toastTimer;
-function toast(msg) {
+function toast(msg, action) {
   let t = $("#toast");
   if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = msg;
+  if (action) t.insertAdjacentHTML("beforeend", `<button type="button" class="toast-act" ${action.attrs}>${esc(action.label)}</button>`);
   t.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), action ? 7000 : 2600);
 }
 function formError(form, msgs) {
   const box = $("[data-form-error]", form);
@@ -10108,6 +10329,9 @@ async function onClick(ev) {
     if (PDF_ACTIONS[act]) { await PDF_ACTIONS[act](el); return; }
     if (UPDATE_ACTIONS[act]) { await UPDATE_ACTIONS[act](el); return; }
     if (INBOX_ACTIONS[act]) { await INBOX_ACTIONS[act](el); return; }
+    if (SAFE_ACTIONS[act]) { await SAFE_ACTIONS[act](el); return; }
+    if (act === "open-anyway") { S.shown = true; render(); return; }
+    if (act === "reload") { location.reload(); return; }
     if (OUTBOX_ACTIONS[act]) { await OUTBOX_ACTIONS[act](el); return; }
     if (TOUR_ACTIONS[act]) { await TOUR_ACTIONS[act](el); return; }
     if (SETUP_ACTIONS[act]) { await SETUP_ACTIONS[act](el); return; }
@@ -10183,13 +10407,8 @@ async function onClick(ev) {
       case "cohort-view": S.ui.cohortView = el.dataset.view; render(); break;
       case "cpd-year": S.ui.cpdYear = Number(el.dataset.year); render(); break;
       case "delete-entry":
-        if (!(await askConfirm("Delete this entry? This can't be undone.", { ok: "Delete", danger: true }))) break;
-        {
-          const ent = S.entries.find((x) => x.id === el.dataset.id);
-          await S.store.deleteEntry(el.dataset.id);
-          ((ent && ent.attachments) || []).forEach((f) => S.store.removeDoc("files", f.id).catch(() => {}));
-        }
-        toast("Entry deleted");
+        if (!(await askConfirm(`Delete this entry? You can put it back from the bin for ${BIN_DAYS} days.`, { ok: "Delete", danger: true }))) break;
+        await toBin("entries", el.dataset.id, "Entry");
         go(S.me.role === "fellow" ? "#/log" : defaultRoute());
         break;
       case "reopen":
@@ -10247,16 +10466,20 @@ async function onClick(ev) {
         const c = checkCurriculum(true);
         if (!c) break;
         if (!(await askConfirm("Save this curriculum? It applies to everyone straight away.", { ok: "Save" }))) break;
-        await S.store.saveCurriculum(c);
-        S.cur = c;
+        await changeSetup(c, "Before the curriculum was edited");
         toast("Curriculum saved");
         render();
         break;
       }
       case "restore-cur":
-        if (!(await askConfirm(curIsStale() ? "Update the programme setup? Changes you made in Settings will be replaced." : "Replace the curriculum with the built-in sample?", { ok: curIsStale() ? "Update the setup" : "Restore sample", danger: true }))) break;
-        await S.store.saveCurriculum(clone(SAMPLE_CURRICULUM));
-        S.cur = clone(SAMPLE_CURRICULUM);
+        if (!(await askConfirm(`${curIsStale() ? "Update the programme setup? Any targets or lists you edited will be replaced." : "Replace the curriculum with the built-in sample?"} Your centre, exam dates and project deadline stay, and you can go back to the current setup in Settings.`, { ok: curIsStale() ? "Update the setup" : "Restore sample", danger: true }))) break;
+        {
+          // A deadline set before version 0.21.0 lives inside the setup: move it out first, so it stays.
+          const mine = {};
+          (S.cur.projects || []).forEach((q) => { const base = (SAMPLE_CURRICULUM.projects || []).find((x) => x.id === q.id); if (q.deadline && !(S.deadlines || {})[q.id] && base && JSON.stringify(base.deadline) !== JSON.stringify(q.deadline)) mine[q.id] = q.deadline; });
+          if (Object.keys(mine).length) { S.deadlines = { ...(S.deadlines || {}), ...mine }; await S.store.saveConfig("deadlines", { items: S.deadlines }); }
+          await changeSetup(clone(SAMPLE_CURRICULUM), curIsStale() ? "Before the setup was updated" : "Before the sample was restored");
+        }
         toast("Programme setup updated");
         render();
         break;
@@ -10386,7 +10609,7 @@ async function onSubmit(ev) {
         const before = userById(id) || {};
         const moved = role === "fellow" && !sameList(before.supervisorIds, p.supervisorIds);
         if (moved && !recordsLoaded()) { formError(form, "Records are still loading. Try again in a few seconds."); return; }
-        await S.store.updateUser(id, p, role === "fellow" && recordsLoaded() ? S : null);
+        await S.store.updateUser(id, p, role === "fellow" && recordsLoaded() ? allRecords() : null);
         toast(moved && p.supervisorIds.length ? `Saved. All their records are now shared with ${ibShortList(p.supervisorIds.map(userName))}.` : "Saved");
       } else {
         const email = lower(fd.get("email"));
