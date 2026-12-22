@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YZYNUetfObNE6WSSzaLqjvRbjIE5b2a2Y6vhBn4kt+Y=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KAQxXS9UDK3K/E4PG5u4q85TsNiK4Hk0Y58CcnMATWA=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="demo.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -209,6 +209,8 @@ span.w-pill:hover { border-color: var(--line-strong); }
 .w-cta { flex-basis: 100%; position: relative; z-index: 3; }
 .w-go.lime { background: #D3F69C; color: #1E1E1E; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 15px; font-size: 17px; }
 .w-go.lime:hover { background: #c6ef84; }
+.w-go.ghost { background: transparent; color: #F4F3EE; border: 2px solid rgba(244, 243, 238, 0.4); padding: 12px; font-size: 16px; margin-top: 10px; }
+.w-go.ghost:hover { background: rgba(244, 243, 238, 0.12); }
 .w-go.off { cursor: default; background: rgba(244, 243, 238, 0.14); color: #F4F3EE; }
 .w-foot { flex-basis: 100%; position: relative; z-index: 2; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .w-foot .w-cpill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -1217,6 +1219,22 @@ button.ib-row:focus-visible { outline: 3px solid var(--text); outline-offset: 2p
 .tfd[data-s="3"] .tfd-scan { opacity: 0.45; }
 .tfd-cap { margin: 12px 2px 6px; font: 600 15px/1.4 var(--font); min-height: 2.8em; }
 @media (prefers-reduced-motion: reduce) { .tfd-p, .tfd-qr, .tfd-res > span, .tfd-tog { transition: none; } .tfd-tog.tap::after, .tfd-n b.bump { animation: none; } }
+
+/* ---------- drafts, signing off several ---------- */
+.draft-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.draft-note span { flex: 1 1 200px; }
+.many-row { display: flex; align-items: center; gap: 8px; padding: 0; border-top: 1px solid var(--line); }
+.many-row:first-child { border-top: 0; }
+.many-row .check { flex: 1; min-width: 0; padding: 13px 0; align-items: flex-start; }
+.many-row .check input { width: 24px; height: 24px; margin-top: 1px; }
+.many-row .check b { display: block; font-size: 16px; }
+.many-row .check small { display: block; font-size: 13.5px; color: var(--dim); font-weight: 500; margin-top: 2px; }
+.many-row .check small.many-look { color: var(--text); font-weight: 700; }
+.many-open { all: unset; box-sizing: border-box; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--dim); flex: none; }
+.many-open:hover { background: var(--bg3); }
+.many-open:focus-visible { outline: 3px solid var(--text); outline-offset: -2px; }
+.many-bar .btn { flex: 1; }
+.many-bar .btn[disabled] { opacity: 0.55; }
 
 </style>
 </head>
@@ -3507,7 +3525,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.23.0 (feedback comments and roles)";
+const APP_VERSION = "0.24.0 (logbook download, drafts and handover)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3588,7 +3606,7 @@ function withPaths(doc, patch) {
 class DemoStore {
   constructor() {
     this.mode = "demo";
-    this.key = "neo-portfolio-demo-v17";
+    this.key = "neo-portfolio-demo-v18";
     this.sessionKey = "neo-portfolio-demo-session";
     this.ls = safeStorage();
     this.listeners = new Set();
@@ -3651,6 +3669,18 @@ class DemoStore {
     e.status = signoff.decision === "signed" ? "signed" : "returned";
     e.signoff = signoff;
     e.updatedAt = nowIso();
+    this.save();
+  }
+  async decideMany(list) {
+    const at = nowIso();
+    list.forEach(({ id, signoff }) => { const e = this.db.entries.find((x) => x.id === id); if (e && e.status === "pending") Object.assign(e, { status: "signed", signoff, updatedAt: at }); });
+    this.save();
+  }
+  async handOver(fellowId, newSups, sups, items, data) {
+    items.forEach((x) => { const d = this.coll(x.col).find((y) => y.id === x.id); if (d) Object.assign(d, x.patch, { updatedAt: nowIso() }); });
+    if (newSups) this.db.users.find((x) => x.id === fellowId).supervisorIds = [...newSups];
+    const now = Object.fromEntries(SHARED_COLS.map((c) => [c, this.coll(c)]));
+    [...sharePlan(fellowId, sups, now), ...filePlan(fellowId, sups, this.db.entries)].forEach((x) => { const d = this.coll(x.col).find((y) => y.id === x.id); if (d) d.viewers = x.viewers; });
     this.save();
   }
   async reopen(id) {
@@ -3768,6 +3798,12 @@ class DemoStore {
   /* ----- generic collections (demo) ----- */
   watchCol(name, me, cb) { return this.sub(() => cb(clone(visibleEntries(me, this.coll(name))))); }
   async createDoc(name, doc) { const d = { ...clone(doc), id: uidGen(), createdAt: nowIso(), updatedAt: nowIso() }; this.coll(name).push(d); this.save(); return d.id; }
+  async tfAnswer(id, doc) {
+    const s = this.coll("tfSessions").find((x) => x.id === doc.sessionId), refuse = () => { throw Object.assign(new Error("refused"), { code: "permission-denied" }); };
+    if (!s || s.open === false || this.coll("tfResponses").some((x) => x.id === id)) refuse();
+    this.coll("tfResponses").push({ ...clone(doc), id, createdAt: nowIso(), updatedAt: nowIso() });
+    this.save();
+  }
   async setDoc(name, id, doc) {
     const c = this.coll(name);
     const i = c.findIndex((x) => x.id === id);
@@ -3973,6 +4009,20 @@ class FirebaseStore {
       updatedAt: nowIso()
     } }]);
   }
+  /* One write each, so an entry the fellow changed in the meantime doesn't hold up the rest. */
+  async decideMany(list) {
+    const at = nowIso();
+    const res = await Promise.allSettled(list.map(({ id, signoff }) => this.commit([{ t: "update", path: `entries/${id}`, data: { status: "signed", signoff, updatedAt: at } }])));
+    const bad = res.filter((r) => r.status === "rejected");
+    if (bad.length === list.length) throw bad[0].reason;
+    if (bad.length) throw Object.assign(new Error(`${list.length - bad.length} signed off. ${bad.length} couldn't be: the fellow may have just changed ${bad.length === 1 ? "it" : "them"}.`), { quiet: true });
+  }
+  /* Give one fellow's waiting work to someone else, then share every record to match. */
+  async handOver(fellowId, newSups, sups, items, data) {
+    const at = nowIso(), first = items.map((x) => ({ t: "update", path: `${x.col}/${x.id}`, data: { ...x.patch, updatedAt: at } }));
+    if (newSups) first.unshift({ t: "update", path: `users/${fellowId}`, data: { supervisorIds: newSups, updatedAt: at } });
+    await this.share(fellowId, sups, handoverData(data, items), first);
+  }
   async reopen(id) { await this.commit([{ t: "update", path: `entries/${id}`, data: { status: "pending", updatedAt: nowIso() } }]); }
 
   async createPerson(p) {
@@ -4120,6 +4170,12 @@ class FirebaseStore {
   /* ----- generic collections (Firestore) ----- */
   watchCol(name, me, cb) { return this.watchScoped(name, me, cb); }
   async createDoc(name, doc) { const r = this.F.doc(this.col(name)); await this.commit([{ t: "set", path: `${name}/${r.id}`, data: { ...clone(doc), createdAt: nowIso(), updatedAt: nowIso() } }]); return r.id; }
+  /* An attendee's answer. Its id belongs to their device, so a second one is refused. Not queued: nobody is signed in. */
+  async tfAnswer(id, doc) {
+    const at = nowIso(), b = this.F.writeBatch(this.db);
+    b.set(this.ref(`tfResponses/${id}`), { ...clone(doc), createdAt: at, updatedAt: at });
+    await b.commit();
+  }
   async setDoc(name, id, doc) { await this.commit([{ t: "set", path: `${name}/${id}`, data: { ...clone(doc), updatedAt: nowIso() }, merge: true }]); return id; }
   async patchDoc(name, id, patch) { await this.commit([{ t: "update", path: `${name}/${id}`, data: { ...clone(patch), updatedAt: nowIso() } }]); }
   async removeDoc(name, id) { await this.commit([{ t: "delete", path: `${name}/${id}` }]); }
@@ -4495,7 +4551,7 @@ r.supervisors = {};
       const ans = tfPool[(i + k * 2) % tfPool.length];
       const a = {};
       tfQs.forEach((q, qi) => { if (ans[qi]) a[`q${qi + 1}`] = ans[qi]; });
-      tfResponses.push({ id: `tfr-${token.slice(0, 6)}-${i}`, sessionId: token, fellowId: fid, viewers: [...f.supervisorIds], a, createdAt: new Date(new Date(e.data.date).getTime() + (2 + i) * 3600e3).toISOString() });
+      tfResponses.push({ id: `tfr-${token.slice(0, 6)}-${i}`, sessionId: token, fellowId: fid, viewers: [...f.supervisorIds], a, createdAt: new Date(new Date(e.data.date).getTime() + 11 * 3600e3 + i * 95e3).toISOString() });
     }
   });
 
@@ -4771,6 +4827,114 @@ const OUTBOX_ACTIONS = {
     const t = $("#ob-text");
     try { await navigator.clipboard.writeText(t.value); toast("Copied"); } catch (e) { t.focus(); t.select(); toast("Select the text and copy it"); }
   }
+};
+
+/* =====================================================================
+   HALF-WRITTEN FORMS. What someone types is kept on this device as they
+   go, so a reload, a phone call or a tap on Back doesn't lose it. It comes
+   back when the same form is opened again, and is deleted once the form is
+   saved, on "Start again", on signing out, or after 14 days. Feedback
+   forms opened without signing in are kept only until the tab is closed.
+   ===================================================================== */
+const DRAFT_FORMS = ["entry", "assess", "reflect", "msfself", "release", "project", "review-self", "review-sup", "review-outcome"];
+const DRAFT_PUBLIC = ["rate", "tf"];
+const DRAFT_DAYS = 14;
+const DRAFT_PRE = "kangaroo-draft:";
+const draftStore = (kind) => { if (!DRAFT_PUBLIC.includes(kind)) return safeStorage(); try { return window.sessionStorage; } catch (e) { return safeStorage(); } };
+const draftWho = (kind) => (DRAFT_PUBLIC.includes(kind) ? "link" : S.me ? S.me.id : "");
+const draftKey = (kind, hash = location.hash) => `${DRAFT_PRE}${draftWho(kind)}|${kind}|${hash}`;
+const draftable = (form) => !!form && (DRAFT_FORMS.includes(form.dataset.form) ? !!S.me : DRAFT_PUBLIC.includes(form.dataset.form));
+/* A saved record that has changed since (on another phone, say) makes its draft out of date. */
+function draftBase(form) {
+  const id = form.dataset.id;
+  if (!id || !["entry", "assess"].includes(form.dataset.form)) return "";
+  const d = [...S.entries, ...S.assessments].find((x) => x.id === id);
+  return (d && d.updatedAt) || "";
+}
+function draftValues(form) {
+  const v = {};
+  new FormData(form).forEach((x, k) => { if (typeof x === "string") (v[k] = v[k] || []).push(x); });
+  return v;
+}
+let draftTimer = null, draftPending = null;
+function draftTouch(form) {
+  if (!draftable(form)) return;
+  const kind = form.dataset.form, key = draftKey(kind), at = location.hash;
+  draftPending = () => {
+    draftPending = null;
+    if (!form.isConnected) return;
+    const title = (($(".w-head h1") || {}).textContent || "").trim();
+    try { draftStore(kind).setItem(key, JSON.stringify({ at: nowIso(), v: draftValues(form), base: draftBase(form), title, files: S.attach ? S.attach.pending.length : 0 })); S.ui.draftHash = at; } catch (e) { /* storage full or blocked: carry on without */ }
+  };
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => draftPending && draftPending(), 350);
+}
+const draftFlush = () => { clearTimeout(draftTimer); if (draftPending) draftPending(); };
+window.addEventListener("pagehide", draftFlush);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") draftFlush(); });
+
+function readDraft(kind, key) {
+  let d = null;
+  try { d = JSON.parse(draftStore(kind).getItem(key) || "null"); } catch (e) { d = null; }
+  if (!d || !d.v || Date.now() - new Date(d.at).getTime() > DRAFT_DAYS * DAY_MS) { if (d) dropDraft(kind, key); return null; }
+  return d;
+}
+function dropDraft(kind, key) {
+  clearTimeout(draftTimer); draftPending = null;
+  if (S.ui) S.ui.draftHash = null;
+  try { draftStore(kind).removeItem(key); } catch (e) { /* ignore */ }
+}
+/* Put what was typed back into a form that has just been drawn. */
+function restoreDrafts() {
+  $$("form[data-form]").forEach((form) => {
+    if (!draftable(form) || form.dataset.drafted) return;
+    form.dataset.drafted = "1";
+    const kind = form.dataset.form, key = draftKey(kind), d = readDraft(kind, key);
+    if (!d) return;
+    if ((d.base || "") !== draftBase(form)) { dropDraft(kind, key); return; }
+    if (obStable(draftValues(form)) === obStable(d.v)) return;
+    [...form.elements].forEach((el) => {
+      if (!el.name || el.type === "file" || el.type === "submit" || el.type === "button") return;
+      const v = d.v[el.name] || [];
+      if (el.type === "checkbox" || el.type === "radio") el.checked = v.includes(el.value);
+      else if (v.length) el.value = v[0];
+    });
+    // Parts of a form that open or change with an answer.
+    const ask = $("[name=__request]", form), wrap = $("[data-signer-wrap]", form);
+    if (ask && wrap) wrap.classList.toggle("hidden", !ask.checked);
+    $$(".topic-picker details", form).forEach((x) => {
+      const n = $$("input:checked", x).length, c = $("[data-count]", x);
+      x.open = n > 0; if (c) c.textContent = n ? `${n} selected` : "";
+    });
+    const doc = $("#f-docType", form);
+    if (doc) expiryLabel(doc);
+    const when = `${fmtDate(toISO(new Date(d.at)))}, ${new Date(d.at).toTimeString().slice(0, 5)}`;
+    form.insertAdjacentHTML("afterbegin", `<div class="notice draft-note" role="status"><span>Your unfinished form from ${esc(when)} is back.${d.files ? " Add its photos or PDFs again." : ""}</span><button type="button" class="btn btn-sm" data-act="draft-clear" data-kind="${esc(kind)}">Start again</button></div>`);
+  });
+}
+/* After leaving a form with something typed in it: say it was kept. */
+function draftLeft() {
+  const h = S.ui.draftHash;
+  if (!h || h === location.hash) return;
+  draftFlush();
+  S.ui.draftHash = null;
+  if (S.me && allDrafts().some((x) => x.hash === h)) toast("Kept as a draft on this device.");
+}
+/* This person's unfinished forms, newest first. */
+function allDrafts() {
+  if (!S.me) return [];
+  const st = safeStorage(), pre = `${DRAFT_PRE}${S.me.id}|`, out = [];
+  try {
+    Object.keys(st).filter((k) => k.startsWith(pre)).forEach((k) => {
+      const [kind, ...h] = k.slice(pre.length).split("|"), d = readDraft(kind, k);
+      if (d) out.push({ key: k, kind, hash: h.join("|"), at: d.at, title: d.title });
+    });
+  } catch (e) { /* ignore */ }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+function dropAllDrafts() { allDrafts().forEach((x) => dropDraft(x.kind, x.key)); }
+const DRAFT_ACTIONS = {
+  "draft-clear"(el) { dropDraft(el.dataset.kind, draftKey(el.dataset.kind)); S.route.form = false; render(); }
 };
 
 /* =====================================================================
@@ -7440,6 +7604,29 @@ function fillQrCodes() {
   }).catch(() => boxes.forEach((b) => { b.innerHTML = `<p class="muted small">The QR code needs an internet connection. You can still share the link.</p>`; }));
 }
 
+/* One answer from each phone. A device gets its own code for each session, so an answer can't be
+   given twice, and two sessions can't be linked to the same phone. */
+async function tfAnswerId(token) {
+  let dev = null;
+  try { dev = safeStorage().getItem("kangaroo-device"); if (!dev) { dev = genToken(); safeStorage().setItem("kangaroo-device", dev); } } catch (e) { dev = genToken(); }
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${token}|${dev}`));
+  return `${token}_${[...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24)}`;
+}
+/* Remember who has signed in on this device, so presenters can't answer their own form from it. */
+function noteDevice() { try { if (S.me && S.store.mode === "firebase") safeStorage().setItem(`kangaroo-was:${S.me.id}`, "1"); } catch (e) { /* ignore */ } }
+function tfOwnDevice(fellowId) {
+  if (S.store.mode === "demo") return false;
+  if (S.me && S.me.id === fellowId) return true;
+  try { return safeStorage().getItem(`kangaroo-was:${fellowId}`) === "1"; } catch (e) { return false; }
+}
+/* When the answers arrived, in groups with no gap over an hour, for the supervisors. */
+function tfArrivals(resp) {
+  const t = resp.map((r) => new Date(r.createdAt || 0)).filter((d) => d > 0).sort((a, b) => a - b), out = [];
+  t.forEach((d) => { const g = out[out.length - 1]; if (g && d - g.to < 3600e3) { g.to = d; g.n++; } else out.push({ from: d, to: d, n: 1 }); });
+  const hm = (d) => d.toTimeString().slice(0, 5);
+  return out.map((g) => `${fmtDate(toISO(g.from))}, ${hm(g.from)}${hm(g.to) !== hm(g.from) ? ` to ${hm(g.to)}` : ""} (${g.n})`);
+}
+
 /* ---------- on the logbook entry ---------- */
 function tfCardHTML(e) {
   if (!tfEnabled(e)) return "";
@@ -7448,7 +7635,7 @@ function tfCardHTML(e) {
   if (!s) {
     if (!owner) return "";
     return `<div class="card card-pad tf-card"${areaStyle("academic")}><h2>Attendee feedback</h2>
-      <p class="muted small" style="margin:6px 0 12px">Anonymous feedback by QR code. No sign-in needed.</p>
+      <p class="muted small" style="margin:6px 0 12px">Anonymous feedback by QR code. No sign-in needed, and one answer from each phone.</p>
       <button class="btn btn-primary" data-act="tf-create" data-entry="${esc(e.id)}">Collect feedback with a QR code</button></div>`;
   }
   const n = tfResponsesFor(s.id).length;
@@ -7460,11 +7647,17 @@ function tfCardHTML(e) {
       ${owner && open ? `<div class="tf-qr" data-qr="${esc(link)}" aria-label="QR code for the feedback form"><p class="muted small">Loading QR code…</p></div>` : ""}
       <div class="tf-side">
         <div class="tf-count"><span class="num">${n}</span> response${n === 1 ? "" : "s"}</div>
+        ${owner ? "" : tfStaffNote(tfResponsesFor(s.id))}
         ${owner && open ? `<p class="muted small" style="margin:4px 0 10px">Show on your last slide or share the link.</p>
           <div class="tf-link"><input readonly value="${esc(link)}" aria-label="Feedback link" data-select-all><button class="btn btn-sm" data-act="tf-copy" data-token="${esc(s.id)}">Copy link</button></div>` : ""}
         <div class="btn-row" style="margin-top:10px">${n ? `<button class="btn btn-sm btn-primary" data-act="nav" data-to="#/tfresults/${esc(s.id)}">View responses</button>` : ""}${owner && open ? `<button class="btn btn-sm" data-act="nav" data-to="#/tfposter/${esc(s.id)}">Print poster</button>` : ""}${owner ? `<button class="btn btn-sm" data-act="tf-toggle" data-token="${esc(s.id)}">${open ? "Stop collecting" : "Reopen"}</button>` : ""}${demoBtn}</div>
       </div>
     </div></div>`;
+}
+/* For supervisors and the PD: enough to spot answers that don't look like an audience's. */
+function tfStaffNote(resp) {
+  const when = tfArrivals(resp);
+  return when.length ? `<div class="muted small" style="margin:6px 0 0">Answers came in: ${esc(when.join(" · "))}.</div>` : "";
 }
 function tfCountLabel(e) {
   if (!S.tfSessions || !tfEnabled(e)) return "";
@@ -7489,6 +7682,7 @@ function viewTfResults(token) {
       sub: esc(`${resp.length} response${resp.length === 1 ? "" : "s"}${s.audience ? ` · ${s.audience}` : ""}`), acts: pdfActs(`Teaching feedback ${s.topic || ""} ${s.date || ""}`) })}
     <div class="print-only tf-print-head"><div class="eyebrow">${esc([prog.name, centreInfo().name].filter(Boolean).join(" · "))}</div><h1>Teaching feedback summary</h1></div>
     <dl class="kv-print print-only"><div><dt>Presenter / teacher</dt><dd>${esc(s.presenter || userName(s.fellowId))}</dd></div><div><dt>Session topic or title</dt><dd>${esc(s.topic || "")}</dd></div><div><dt>Date</dt><dd>${esc(fmtDate(s.date))}</dd></div><div><dt>Responses</dt><dd>${resp.length}</dd></div></dl>
+    ${s.fellowId === S.me.id ? "" : tfStaffNote(resp).replace("margin:6px 0 0", "margin:0 0 14px")}
     <div class="stack"${areaStyle("academic")}>${blocks}</div>
     <p class="muted small print-only" style="margin-top:14px">${esc(tfCfg().formTitle)}. Collected anonymously; generated ${esc(fmtDate(todayISO()))}.</p>`;
 }
@@ -7505,20 +7699,21 @@ function viewTfForm(token) {
     ${inner}
     ${S.me ? `<p class="small tf-center" style="margin-top:18px"><a href="#" data-act="back">‹ Back to the app</a></p>` : ""}
   </main><div id="sheet-root">${sheetHTML()}</div></div>`;
-  const msg = (title, text, again) => wrap(`<div class="tf-msg card card-pad"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>${again ? `<button class="btn" data-act="tf-again" style="margin-top:12px">Send another response</button>` : ""}</div>`);
+  const msg = (title, text) => wrap(`<div class="tf-msg card card-pad"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p></div>`);
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return msg("Link not recognised", "Please check the link or QR code you were given.");
   if (!st || st.token !== token) {
     S.tf = { token, status: "loading" };
     S.store.getDocById("tfSessions", token)
-      .then((d) => { S.tf = { token, status: !d ? "missing" : d.open === false ? "closed" : "ok", doc: d, again: false }; render(); })
+      .then((d) => { S.tf = { token, status: !d ? "missing" : d.open === false ? "closed" : "ok", doc: d }; render(); })
       .catch(() => { S.tf = { token, status: "error" }; render(); });
     return wrap(`<p class="muted tf-center" style="margin-top:28px">Loading…</p>`);
   }
   if (st.status === "loading") return wrap(`<p class="muted tf-center" style="margin-top:28px">Loading…</p>`);
   if (st.status === "missing" || st.status === "error") return msg("Feedback not available", "This feedback link has expired or could not be loaded. Please try again later.");
   if (st.status === "closed") return msg("Feedback closed", "The presenter is no longer collecting feedback for this session. Thank you anyway.");
-  if (st.status === "sent") return msg("Thank you", "Your feedback has been sent.", true);
-  if (tfDoneHere(token) && !st.again) return msg("Feedback sent", "You have already sent feedback for this session from this device.", true);
+  if (st.status === "sent") return msg("Thank you", "Your feedback has been sent.");
+  if (tfOwnDevice(st.doc.fellowId)) return msg("This is your own session", "Feedback comes from the people who were there, on their own phones. Show them the QR code or send them the link.");
+  if (st.status === "again" || tfDoneHere(token)) return msg("Feedback sent", "You have already sent feedback for this session from this device.");
   const d = st.doc;
   const qs = d.questions && d.questions.length ? d.questions : cfg.questions;
   return wrap(`<div class="tf-session"${areaStyle("academic")}><dl>
@@ -7562,8 +7757,7 @@ const TF_ACTIONS = {
       toast("Select the link and copy it");
     }
   },
-  "tf-demo-open"(el) { S.tf = null; go(`#/feedback/${el.dataset.token}`); },
-  "tf-again"() { if (S.tf) { S.tf.status = "ok"; S.tf.again = true; } render(); window.scrollTo(0, 0); }
+  "tf-demo-open"(el) { S.tf = null; go(`#/feedback/${el.dataset.token}`); }
 };
 const TF_SUBMIT = {
   async tf(form) {
@@ -7577,12 +7771,19 @@ const TF_SUBMIT = {
     if (Object.values(a).some((v) => PHI_RE.test(v)) && !(await askConfirm("Part of your answer may identify a patient. Send anyway?", { ok: "Send anyway" }))) return;
     const btn = $(".tf-send", form); if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
     try {
-      await S.store.createDoc("tfResponses", { sessionId: token, fellowId: st.doc.fellowId, viewers: st.doc.viewers || [], a });
+      await S.store.tfAnswer(await tfAnswerId(token), { sessionId: token, fellowId: st.doc.fellowId, viewers: st.doc.viewers || [], a });
       try { safeStorage().setItem("tf_done_" + token, "1"); } catch (e) { /* private mode */ }
       S.tf.status = "sent"; render(); window.scrollTo(0, 0);
     } catch (err) {
       if (btn) { btn.disabled = false; btn.textContent = "Send feedback"; }
-      formError(form, [err && err.code === "permission-denied" ? "Feedback for this session has closed." : "Could not send. Check your connection and try again."]);
+      // Refused: find out why, and say so.
+      if (err && err.code === "permission-denied") {
+        const now = await S.store.getDocById("tfSessions", token).catch(() => null);
+        if (now && now.open === false) S.tf = { ...st, status: "closed", doc: now };
+        else S.tf = { ...st, status: "again" };
+        render(); window.scrollTo(0, 0); return;
+      }
+      formError(form, ["Could not send. Check your connection and try again."]);
     }
   }
 };
@@ -7675,6 +7876,353 @@ function viewTrainingSummary(u, self) {
 }
 
 /* =====================================================================
+   LOGBOOK TOOLS: a question when an entry looks like one already logged,
+   signing off several entries together, and the whole logbook as a PDF
+   or a spreadsheet.
+   ===================================================================== */
+
+/* ---------- repeats ---------- */
+const repeatKey = (fid, type, title, date) => `${fid}|${type}|${date}|${lower(title).replace(/\s+/g, " ").trim()}`;
+let repeatIndex = { of: null, map: new Map() };
+/* Entries of one fellow with the same type, title and date. */
+function repeatsOf(fellowId, e) {
+  if (repeatIndex.of !== S.entries) {
+    const map = new Map();
+    S.entries.forEach((x) => { const k = repeatKey(x.fellowId, x.type, entryTitle(S.cur, x), entryDate(x)); if (!map.has(k)) map.set(k, []); map.get(k).push(x); });
+    repeatIndex = { of: S.entries, map };
+  }
+  return (repeatIndex.map.get(repeatKey(fellowId, e.type, entryTitle(S.cur, e), entryDate(e))) || []).filter((x) => x.id !== e.id);
+}
+const filled = (d) => Object.fromEntries(Object.entries(d || {}).filter(([, v]) => v !== "" && v != null && !(Array.isArray(v) && !v.length)));
+/* What to ask before saving: a possible repeat, or a date that looks wrong. Empty when there's nothing to ask. */
+function entryDoubts(et, data, id) {
+  const out = [], e = { id, type: et.id, data }, old = id && S.entries.find((x) => x.id === id);
+  const same = repeatsOf(S.me.id, e);
+  const moved = !old || entryTitle(S.cur, old) !== entryTitle(S.cur, e) || entryDate(old) !== entryDate(e);
+  if (same.length && moved) {
+    const twin = same.some((x) => obStable(filled(x.data)) === obStable(filled(data)));
+    const what = `${entryTitle(S.cur, e)} on ${fmtDate(entryDate(e))}`;
+    out.push(twin ? `You've already logged ${what} with exactly the same details. Is this a different one?` : `You've already logged ${what}${same.length > 1 ? ` ${same.length} times` : ""}. Is this another one?`);
+  }
+  if (["procedure", "case", "academic", "teaching"].includes(et.id) && data.date && !(old && old.data.date === data.date)) {
+    if (data.date > todayISO()) out.push(`${fmtDate(data.date)} is in the future.`);
+    else if (S.me.startDate && data.date < S.me.startDate) out.push(`${fmtDate(data.date)} is before your training began.`);
+  }
+  return out;
+}
+function repeatNote(e) {
+  const same = S.me.role === "fellow" ? [] : repeatsOf(e.fellowId, e);
+  if (!same.length) return "";
+  const x = same[0], st = { signed: "signed off", pending: "awaiting sign-off", returned: "returned", logged: "logged" }[x.status] || x.status;
+  return `<div class="notice warn" style="margin:12px 0"><b>Possible repeat.</b> ${esc(firstName(userName(e.fellowId)))} logged ${same.length > 1 ? `${same.length} others like this` : "another like this"} on the same day (${esc(st)}). <a href="#" ${navAttr(`#/entry/${x.id}`)}>Compare</a></div>`;
+}
+
+/* ---------- signing off several at once ---------- */
+const manyPicked = () => { if (!(S.ui.many instanceof Set)) S.ui.many = new Set(); return S.ui.many; };
+const manyList = () => queueEntries("mine").filter((e) => e.type !== "absence" && !(S.ui.manyDone || []).includes(e.id)).sort((a, b) => (entryDate(a) || "").localeCompare(entryDate(b) || ""));
+const levelOf = (e) => { const f = entryType(S.cur, e.type).fields.find((x) => x.source === "supervisionLevels"); return f && e.data[f.key] ? { id: e.data[f.key], name: optionName(S.cur, f, e.data[f.key]) } : null; };
+const wasReturned = (e) => !!(e.signoff && e.signoff.decision === "returned");
+/* Left for the supervisor to look at first: "Select all" skips these. */
+const needsLook = (e) => (repeatsOf(e.fellowId, e).length ? "Possible repeat" : wasReturned(e) ? "Returned before" : "");
+function viewSignMany() {
+  const all = manyList(), pick = manyPicked();
+  [...pick].forEach((id) => { if (!all.some((e) => e.id === id)) pick.delete(id); });
+  const people = [...new Set(all.map((e) => e.fellowId))].sort((a, b) => userName(a).localeCompare(userName(b)));
+  const head = whead({ title: "Sign off several", titleSub: `${all.length} waiting for you`, colour: WC.log, compact: true, back: "#/queue", backLabel: "Back to sign-offs" });
+  if (!all.length) return `${head}<div class="rv-done"><div class="rv-tick" aria-hidden="true">${icon("check", 40)}</div><h2>All caught up</h2><p class="muted">Nothing is waiting for you.</p></div>`;
+  const blocks = people.map((fid) => {
+    const mine = all.filter((e) => e.fellowId === fid), easy = mine.filter((e) => !needsLook(e)), on = easy.length > 0 && easy.every((e) => pick.has(e.id));
+    const groups = new Map();
+    mine.forEach((e) => { const k = `${e.type}|${entryTitle(S.cur, e)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    const rows = [...groups.values()].sort((a, b) => b.length - a.length).flat().map((e) => {
+      const lv = levelOf(e), look = needsLook(e), sub = [fmtDate(entryDate(e)), lv ? lv.name : entryType(S.cur, e.type).name, (e.attachments || []).length ? ibPlural(e.attachments.length, "attachment") : ""].filter(Boolean).join(" · ");
+      return `<li class="many-row"><label class="check"><input type="checkbox" data-act-change="many-pick" value="${esc(e.id)}" ${pick.has(e.id) ? "checked" : ""}><span><b>${esc(entryTitle(S.cur, e))}</b><small>${esc(sub)}</small>${look ? `<small class="many-look">! ${esc(look)}</small>` : ""}</span></label><button class="many-open" ${navAttr(`#/entry/${e.id}`)} aria-label="Open ${esc(entryTitle(S.cur, e))}">${icon("arrow", 18)}</button></li>`;
+    }).join("");
+    return `<div class="card"><div class="card-head"><h2>${esc(userName(fid))}</h2>${easy.length ? `<button class="btn btn-sm" data-act="many-all" data-fellow="${esc(fid)}" aria-pressed="${on}">${on ? "Clear" : `Select ${easy.length === mine.length ? "all" : ""} ${easy.length}`.replace(/\s+/g, " ")}</button>` : ""}</div><ul class="list many">${rows}</ul></div>`;
+  }).join("");
+  return `${head}<p class="page-lead">Tick the entries you're happy with. Each is signed at the level the fellow logged. Open one to change its level, comment or return it.</p>
+    <div class="stack">${blocks}</div>
+    <div class="form-actions many-bar"><button class="btn btn-primary" data-act="many-sign" ${pick.size ? "" : "disabled"}>${manyLabel()}</button></div>`;
+}
+const manyLabel = () => (manyPicked().size ? `Sign off ${manyPicked().size}` : "Select entries to sign off");
+const MANY_ACTIONS = {
+  "many-start"() { S.ui.many = new Set(); S.ui.manyDone = []; go("#/sign-several"); },
+  "many-all"(el) {
+    const pick = manyPicked(), easy = manyList().filter((e) => e.fellowId === el.dataset.fellow && !needsLook(e)), on = easy.every((e) => pick.has(e.id));
+    easy.forEach((e) => (on ? pick.delete(e.id) : pick.add(e.id)));
+    render();
+  },
+  async "many-sign"() {
+    const list = manyList().filter((e) => manyPicked().has(e.id));
+    if (!list.length) return;
+    const by = new Map();
+    list.forEach((e) => { const k = userName(e.fellowId); if (!by.has(k)) by.set(k, new Map()); const m = by.get(k), t = entryTitle(S.cur, e); m.set(t, (m.get(t) || 0) + 1); });
+    const lines = [...by].map(([n, m]) => `<li><b>${esc(n)}</b><br><span class="muted">${[...m].map(([t, k]) => esc(k > 1 ? `${t} × ${k}` : t)).join(", ")}</span></li>`).join("");
+    if (!(await askConfirm(`Sign off ${ibPlural(list.length, "entry", "entries")}?`, { ok: `Sign off ${list.length}`, more: `<ul class="comment-list" style="margin:0 0 20px;max-height:42vh;overflow:auto">${lines}</ul>` }))) return;
+    const at = nowIso();
+    S.ui.manyDone = [...(S.ui.manyDone || []), ...list.map((e) => e.id)];
+    S.ui.many = new Set();
+    try {
+      await S.store.decideMany(list.map((e) => { const lv = levelOf(e); return { id: e.id, signoff: { decision: "signed", by: S.me.id, byName: S.me.name, at, comment: "", ...(lv ? { level: lv.id } : {}), ...(list.length > 1 ? { together: list.length } : {}) } }; }));
+      toast(`${ibPlural(list.length, "entry", "entries")} signed off.`);
+    } catch (e) { S.ui.manyDone = []; throw e; }
+    if (manyList().length) render(); else go("#/queue");
+  }
+};
+
+/* ---------- the whole logbook ---------- */
+function exportList(u) {
+  const o = S.ui.logOut || (S.ui.logOut = { type: "all", from: "", to: "", signed: false });
+  return S.entries.filter((e) => e.fellowId === u.id && (o.type === "all" || e.type === o.type) && (!o.from || entryDate(e) >= o.from) && (!o.to || entryDate(e) <= o.to) && (!o.signed || e.status === "signed"))
+    .sort((a, b) => (entryDate(a) || "").localeCompare(entryDate(b) || "") || (a.createdAt || "").localeCompare(b.createdAt || ""));
+}
+const exportTypes = (list) => S.cur.entryTypes.map((t) => ({ t, list: list.filter((e) => e.type === t.id) })).filter((x) => x.list.length);
+const statusWord = (e) => (e.status === "logged" ? "Logged" : soLabels(entryType(S.cur, e.type))[e.status] || e.status);
+function exportCount(list) { return `${ibPlural(list.length, "entry", "entries")}${list.length ? `, ${list.filter((e) => e.status === "signed").length} signed off` : ""}`; }
+function viewLogDownload(u, self) {
+  const list = exportList(u), o = S.ui.logOut, mine = S.entries.filter((e) => e.fellowId === u.id);
+  return `${whead({ title: "Download logbook", titleSub: self ? "" : u.name, colour: WC.log, compact: true, back: fellowRoute(u, self, "log"), backLabel: "Back to logbook" })}
+    <p class="page-lead">Every entry with its date, details and who signed it off. The spreadsheet has a sheet for each type.</p>
+    <div class="card card-pad form">
+      <div class="field"><label for="lo-type">Entries</label><select id="lo-type" data-act-change="log-out" data-k="type"><option value="all">All types</option>${S.cur.entryTypes.filter((t) => mine.some((e) => e.type === t.id)).map((t) => `<option value="${esc(t.id)}" ${o.type === t.id ? "selected" : ""}>${esc(t.plural || t.name)}</option>`).join("")}</select></div>
+      <div class="field-row"><div class="field"><label for="lo-from">From <span class="muted">(optional)</span></label><input id="lo-from" type="date" value="${esc(o.from)}" data-act-change="log-out" data-k="from"></div>
+      <div class="field"><label for="lo-to">To <span class="muted">(optional)</span></label><input id="lo-to" type="date" value="${esc(o.to)}" data-act-change="log-out" data-k="to"></div></div>
+      <label class="check"><input type="checkbox" data-act-change="log-out" data-k="signed" ${o.signed ? "checked" : ""}> Signed-off entries only</label>
+      <p style="margin:4px 0 0"><b data-log-count>${esc(exportCount(list))}</b></p>
+      <div class="btn-row"><button class="btn btn-primary" data-act="log-pdf" data-fellow="${esc(u.id)}" ${list.length ? "" : "disabled"}>${icon("down", 18)} Save PDF</button><button class="btn" data-act="log-xlsx" data-fellow="${esc(u.id)}" ${list.length ? "" : "disabled"}>${icon("grid", 18)} Save spreadsheet</button></div>
+    </div>`;
+}
+/* An entry's details for the PDF: the short answers run on together, longer notes get their own line. */
+function entryLines(e) {
+  const et = entryType(S.cur, e.type), title = entryTitle(S.cur, e), short = [], long = [];
+  et.fields.filter((f) => f.key !== "date").forEach((f) => {
+    const v = e.data[f.key];
+    if (v === undefined || v === "" || v === null || (Array.isArray(v) && !v.length)) return;
+    const t = String(optionName(S.cur, f, v));
+    if (t && t !== title) (["textarea", "topics"].includes(f.type) ? long : short).push(`${f.label}: ${t}`);
+  });
+  return [...(short.length ? [short.join("; ")] : []), ...long];
+}
+const signLine = (e) => (e.status === "signed" && e.signoff ? [`${statusWord(e)} by ${e.signoff.byName || userName(e.signoff.by)}`, fmtDate((e.signoff.at || "").slice(0, 10)), e.signoff.level ? optionName(S.cur, { type: "select", source: "supervisionLevels" }, e.signoff.level) : "", e.signoff.comment ? `“${e.signoff.comment}”` : ""].filter(Boolean) : [statusWord(e) + (e.status === "pending" && e.signerId ? `: ${userName(e.signerId)}` : "")]);
+/* The PDF's built-in letters cover Western European text: anything else is written the nearest way. */
+const pdfText = (s) => String(s == null ? "" : s).replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/[→➔]/g, "->").replace(/−/g, "-").replace(/µ|μ/g, "\u00b5").replace(/[\u00a0\u2009\u202f]/g, " ").normalize("NFC").replace(/[^\n\x20-\x7e\u00a1-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g, (c) => { const b = c.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return /^[\x20-\x7e]+$/.test(b) ? b : "?"; });
+async function logbookPdf(u, list) {
+  const JsPDF = await loadPdfLib("pdf");
+  const doc = new JsPDF({ unit: "mm", format: "a4", compress: true });
+  const M = 14, W = 210 - 2 * M, B = 297 - 16, prog = S.cur.programme || {};
+  const cols = [[M, 24], [M + 26, 102], [M + 133, W - 133]];
+  let y = 0;
+  const font = (size, bold, grey) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(grey ? 105 : 30); };
+  const wrap = (t, w) => doc.splitTextToSize(pdfText(t), w);
+  const page = () => { doc.addPage(); y = 18; };
+  font(9, false, true); doc.text(pdfText([prog.name, centreInfo().name].filter(Boolean).join(" · ")), M, 18);
+  font(22, true); doc.text("Logbook", M, 28);
+  y = 37;
+  const o = S.ui.logOut, w = trainingWindow(u, S.cur);
+  [["Name", u.name], ["Training", trainingLabel(w, u.startDate)], ["Supervisors", supNames(u)], ["Entries", `${exportCount(list)}${o.signed ? " (signed-off entries only)" : ""}`], ["Dates", o.from || o.to ? `${o.from ? fmtDate(o.from) : "The start"} to ${o.to ? fmtDate(o.to) : fmtDate(todayISO())}` : "All"], ["Made on", fmtDate(todayISO())]].forEach(([k, v]) => {
+    font(9.5, false, true); doc.text(k, M, y); font(9.5, true); const t = wrap(v, W - 32); doc.text(t, M + 32, y); y += 5 * t.length + 0.6;
+  });
+  const L = 4.1;
+  for (const { t, list: l } of exportTypes(list)) {
+    const top = (more) => {
+      font(12.5, true); doc.text(pdfText(`${t.plural || t.name}${more ? " (continued)" : ""}`), M, y); font(9, false, true); doc.text(more ? "" : String(l.length), 210 - M, y, { align: "right" }); y += 2.6;
+      doc.setDrawColor(30); doc.setLineWidth(0.5); doc.line(M, y, 210 - M, y); y += 4.6;
+      font(8, true, true); ["Date", "Entry", "Sign-off"].forEach((h, i) => doc.text(h, cols[i][0], y)); y += 1.8; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, 210 - M, y); y += 4.2;
+    };
+    y += 8; if (y > B - 40) page();
+    top(false);
+    for (const e of l) {
+      font(9.5, true); const a = wrap(entryTitle(S.cur, e), cols[1][1]);
+      font(8.6); const b = entryLines(e).flatMap((x) => wrap(x, cols[1][1])), c = signLine(e).flatMap((x) => wrap(x, cols[2][1]));
+      const h = Math.max(a.length * L + b.length * 3.7, c.length * 3.7 + 0.4, L) + 2.6;
+      if (y + Math.min(h, 60) > B) { page(); top(true); }
+      font(9); doc.text(fmtDate(entryDate(e)), cols[0][0], y);
+      font(9.5, true); doc.text(a, cols[1][0], y);
+      font(8.6, false, true); let yy = y + a.length * L;
+      // A very long note can run on to the next page.
+      for (const line of b) { if (yy > B) { page(); top(true); yy = y; font(8.6, false, true); } doc.text(line, cols[1][0], yy); yy += 3.7; }
+      font(8.6); if (yy >= y) doc.text(c, cols[2][0], y);
+      y = Math.max(yy, y + c.length * 3.7) + 1.2;
+      doc.setDrawColor(228); doc.line(M, y - 1.4, 210 - M, y - 1.4); y += 2.6;
+    }
+  }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font(8, false, true); doc.text(pdfText(`${u.name} · Logbook`), M, 297 - 8); doc.text(`Page ${i} of ${n}`, 210 - M, 297 - 8, { align: "right" }); }
+  doc.setProperties({ title: `Logbook ${pdfText(u.name)}`, creator: BRAND.name });
+  return doc.output("blob");
+}
+
+/* A small .xlsx writer, so the spreadsheet works offline: the files a workbook needs, zipped without compression. */
+const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function zipFiles(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  let at = 0;
+  const head = (sig, extra) => { const b = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)); b.setUint32(0, sig, true); extra(b); return new Uint8Array(b.buffer); };
+  files.forEach(([name, text]) => {
+    const n = enc.encode(name), d = enc.encode(text);
+    let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = crcTable[(c ^ d[i]) & 255] ^ (c >>> 8); c = (c ^ 0xffffffff) >>> 0;
+    const put = (b, o) => { b.setUint16(o, 20, true); b.setUint16(o + 2, 0x0800, true); b.setUint16(o + 8, 33, true); b.setUint32(o + 10, c, true); b.setUint32(o + 14, d.length, true); b.setUint32(o + 18, d.length, true); b.setUint16(o + 22, n.length, true); };
+    parts.push(head(0x04034b50, (b) => put(b, 4)), n, d);
+    dir.push(head(0x02014b50, (b) => { b.setUint16(4, 20, true); put(b, 6); b.setUint32(42, at, true); }), n);
+    at += 30 + n.length + d.length;
+  });
+  const size = dir.reduce((s, x) => s + x.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, new Uint8Array(end.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+/* sheets: [{ name, head: [..], widths: [..], rows: [[text | number | { date }]] }] */
+function makeXlsx(sheets) {
+  const x = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").slice(0, 32000).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const col = (i) => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + (i % 26));
+  const cell = (v, r, c, s) => {
+    const ref = `${col(c)}${r}`;
+    if (v === "" || v == null) return "";
+    if (v && v.date) { const [y, m, d] = v.date.split("-").map(Number); return `<c r="${ref}" s="2"><v>${Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5)}</v></c>`; }
+    if (typeof v === "number" && isFinite(v)) return `<c r="${ref}" s="${s || 3}"><v>${v}</v></c>`;
+    return `<c r="${ref}" s="${s || 3}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  };
+  const used = new Set();
+  const names = sheets.map((s) => { let n = s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 28).trim() || "Sheet", k = n, i = 2; while (used.has(lower(k))) k = `${n} ${i++}`; used.add(lower(k)); return k; });
+  const X = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`, NS = "http://schemas.openxmlformats.org";
+  const files = [
+    ["[Content_Types].xml", `${X}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels", `${X}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${X}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${x(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `${X}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\ mmm\\ yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4B683"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" horizontal="left"/></xf><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, `${X}<worksheet xmlns="${NS}/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData><row r="1">${s.head.map((h, c) => cell(h, 1, c, 1)).join("")}</row>${s.rows.map((r, n) => `<row r="${n + 2}">${r.map((v, c) => cell(v, n + 2, c)).join("")}</row>`).join("")}</sheetData>${s.rows.length ? `<autoFilter ref="A1:${col(s.head.length - 1)}${s.rows.length + 1}"/>` : ""}</worksheet>`])
+  ];
+  return zipFiles(files);
+}
+const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(v || "") ? { date: String(v).slice(0, 10) } : v || "");
+function logbookXlsx(u, list) {
+  const o = S.ui.logOut, types = exportTypes(list), w = trainingWindow(u, S.cur);
+  const sheets = [{
+    name: "Summary", head: ["Type", "Entries", "Signed off", "Awaiting sign-off"], widths: [34, 12, 12, 18],
+    rows: [...types.map(({ t, list: l }) => [t.plural || t.name, l.length, l.filter((e) => e.status === "signed").length, l.filter((e) => e.status === "pending").length]), [], ["Name", u.name], ["Training", trainingLabel(w, u.startDate)], ["Supervisors", supNames(u)], ["Programme", [(S.cur.programme || {}).name, centreInfo().name].filter(Boolean).join(", ")], ["Included", [o.signed ? "Signed-off entries only" : "Every entry", o.from ? `from ${fmtDate(o.from)}` : "", o.to ? `to ${fmtDate(o.to)}` : ""].filter(Boolean).join(" ")], ["Made on", isoDay(todayISO())]]
+  }];
+  types.forEach(({ t, list: l }) => {
+    const fs = t.fields.filter((f) => l.some((e) => { const v = e.data[f.key]; return v !== undefined && v !== "" && v !== null && !(Array.isArray(v) && !v.length); }));
+    const signs = l.some((e) => e.status !== "logged");
+    const val = (f, v) => (v == null || v === "" ? "" : f.type === "date" ? isoDay(v) : f.type === "number" && isFinite(Number(v)) ? Number(v) : String(optionName(S.cur, f, v)));
+    sheets.push({
+      name: t.plural || t.name,
+      head: [...fs.map((f) => f.label), "Status", ...(signs ? ["Signed by", "Signed on", "Confirmed level", "Supervisor's comment"] : []), "Logged on"],
+      widths: [...fs.map((f) => (f.type === "date" ? 13 : f.type === "number" ? 11 : f.type === "textarea" || f.type === "topics" ? 44 : 26)), 18, ...(signs ? [24, 13, 26, 34] : []), 13],
+      rows: l.map((e) => { const so = e.status === "signed" || e.status === "returned" ? e.signoff || {} : {}; return [...fs.map((f) => val(f, e.data[f.key])), statusWord(e), ...(signs ? [so.by ? so.byName || userName(so.by) : "", isoDay(so.at), so.level ? optionName(S.cur, { type: "select", source: "supervisionLevels" }, so.level) : "", so.comment || ""] : []), isoDay(e.createdAt)]; })
+    });
+  });
+  return makeXlsx(sheets);
+}
+const LOGBOOK_ACTIONS = {
+  async "log-pdf"(el) {
+    const u = userById(el.dataset.fellow), list = exportList(u);
+    pdfBusy("Making your PDF…");
+    let blob = null;
+    try { await new Promise((r) => setTimeout(r, 30)); blob = await logbookPdf(u, list); }
+    catch (e) { if (!e || e.message !== "offline") console.error(e); toast(e && e.message === "offline" ? "Making a PDF needs an internet connection the first time. Try again when you're online, or save the spreadsheet." : "Couldn't make the PDF."); }
+    finally { pdfBusy(null); }
+    if (blob) await deliverFile(blob, `${safeFileName(`Logbook ${u.name} ${todayISO()}`)}.pdf`);
+  },
+  async "log-xlsx"(el) {
+    const u = userById(el.dataset.fellow);
+    await deliverFile(logbookXlsx(u, exportList(u)), `${safeFileName(`Logbook ${u.name} ${todayISO()}`)}.xlsx`);
+  }
+};
+function onLogOut(t) {
+  const o = S.ui.logOut; if (!o) return;
+  o[t.dataset.k] = t.type === "checkbox" ? t.checked : t.value;
+  render();
+}
+
+/* =====================================================================
+   HANDING OVER. When a supervisor leaves or goes on leave, their fellows,
+   waiting sign-offs, assessment requests and guided projects move to
+   someone else in one go, with everything shared to match.
+   ===================================================================== */
+const canSignOff = (id) => signers().some((s) => s.id === id);
+/* What is waiting on this person, fellow by fellow. */
+function workOf(id) {
+  const by = new Map();
+  const at = (fid) => { if (!by.has(fid)) by.set(fid, { f: userById(fid), sup: false, entries: [], assess: [], projects: [] }); return by.get(fid); };
+  fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(id)).forEach((f) => { at(f.id).sup = true; });
+  S.entries.filter((e) => e.status === "pending" && e.signerId === id).forEach((e) => at(e.fellowId).entries.push(e));
+  S.assessments.filter((a) => a.status === "requested" && a.assessorId === id).forEach((a) => at(a.fellowId).assess.push(a));
+  S.projects.filter((p) => p.guideId === id).forEach((p) => { const f = userById(p.fellowId); if (f && isCurrentFellow(f)) at(p.fellowId).projects.push(p); });
+  const rows = [...by.values()].filter((r) => r.f).sort((a, b) => a.f.name.localeCompare(b.f.name));
+  return { rows, n: rows.length, signoffs: rows.reduce((s, r) => s + r.entries.length + r.assess.length, 0) };
+}
+const workLine = (r) => [r.sup ? "Supervisor" : "", r.entries.length ? ibPlural(r.entries.length, "sign-off") : "", r.assess.length ? ibPlural(r.assess.length, "assessment request") : "", r.projects.length ? "Project guide" : ""].filter(Boolean).join(" · ");
+/* People who can't sign off any more but still have work waiting on them. */
+function leaversWithWork() {
+  const ids = new Set([...S.entries.filter((e) => e.status === "pending" && e.signerId).map((e) => e.signerId), ...S.assessments.filter((a) => a.status === "requested").map((a) => a.assessorId), ...fellows().filter(isCurrentFellow).flatMap((f) => f.supervisorIds || [])]);
+  return [...ids].filter((id) => id && !canSignOff(id)).map((id) => ({ id, w: workOf(id) })).filter((x) => x.w.n);
+}
+const withoutSupervisor = () => fellows().filter((f) => isCurrentFellow(f) && !(f.supervisorIds || []).some(canSignOff));
+
+function viewHandover(id) {
+  const u = userById(id);
+  if (!u) return `<div class="empty">Person not found.</div>`;
+  const w = workOf(id), leaving = S.ui.leaving === id, gone = u.active === false;
+  const others = signers().filter((s) => s.id !== id).sort((a, b) => (a.role === "pd") - (b.role === "pd") || a.name.localeCompare(b.name));
+  const opts = (first) => `<option value="">${first}</option>${others.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.role === "pd" ? " (programme director)" : ""}</option>`).join("")}`;
+  const head = whead({ title: "Hand over", titleSub: u.name, colour: WC.people, compact: true, back: `#/person/${u.id}`, backLabel: "Cancel" });
+  if (!w.n) return `${head}<div class="card card-pad"><p style="margin:0">Nothing is waiting on ${esc(u.name)}, and no fellows are assigned to them.</p></div>`;
+  if (!recordsLoaded()) return `${head}<div class="card card-pad"><p class="muted" style="margin:0">Records are still loading. Open this page again in a few seconds.</p></div>`;
+  return `${head}
+    <p class="page-lead">${gone ? `${esc(u.name)} no longer has access, but this is still waiting on them.` : leaving ? `Before ${esc(u.name)} leaves, choose who takes over.` : `Choose who takes over from ${esc(u.name)}.`} Signed entries stay in their name.</p>
+    <form class="form" data-form="handover" data-id="${esc(id)}" novalidate>
+      <div class="card card-pad form"><div class="field"><label for="ho-all">Who takes over?</label><select id="ho-all" name="all">${opts("Select…")}</select></div></div>
+      <div class="card card-pad form"><h2>By fellow</h2>${w.rows.map((r) => `<div class="field"><label for="ho-${esc(r.f.id)}">${esc(r.f.name)}</label><select id="ho-${esc(r.f.id)}" name="to_${esc(r.f.id)}">${opts("Same as above")}</select><div class="hint">${esc(workLine(r))}</div></div>`).join("")}</div>
+      ${gone || id === S.me.id ? "" : `<label class="check"><input type="checkbox" name="off" ${leaving ? "checked" : ""}> Also remove ${esc(firstName(u.name))}'s access (their records stay)</label>`}
+      <div class="notice bad hidden" data-form-error></div>
+      <div class="form-actions">${leaving && !gone ? `<button type="button" class="btn" data-act="leave-anyway" data-id="${esc(id)}">Hand over later</button>` : `<button type="button" class="btn" ${navAttr(`#/person/${u.id}`)}>Cancel</button>`}<button type="submit" class="btn btn-primary">Hand over</button></div></form>`;
+}
+const HANDOVER_SUBMIT = {
+  async handover(form) {
+    const id = form.dataset.id, u = userById(id), w = workOf(id), fd = new FormData(form), all = String(fd.get("all") || "");
+    const plan = w.rows.map((r) => ({ r, to: String(fd.get(`to_${r.f.id}`) || "") || all }));
+    const left = plan.filter((x) => !x.to);
+    if (left.length) { formError(form, `Choose who takes over${left.length < plan.length ? ` for ${left.map((x) => firstName(x.r.f.name)).join(", ")}` : ""}.`); return; }
+    if (plan.some((x) => !canSignOff(x.to))) { formError(form, "Choose someone who is still active."); return; }
+    const off = fd.get("off") === "on";
+    for (const { r, to } of plan) {
+      const sups = r.sup ? uniq((r.f.supervisorIds || []).map((x) => (x === id ? to : x))) : r.f.supervisorIds || [];
+      await S.store.handOver(r.f.id, r.sup ? sups : null, sups, [
+        ...r.entries.map((e) => ({ col: "entries", id: e.id, patch: { signerId: to } })),
+        ...r.assess.map((a) => ({ col: "assessments", id: a.id, patch: { assessorId: to } })),
+        ...r.projects.map((p) => ({ col: "projects", id: p.id, patch: { guideId: to } }))
+      ], allRecords());
+    }
+    if (off) await S.store.updateUser(id, { active: false });
+    S.ui.leaving = null; S.route.form = false;
+    toast(`Handed over ${ibPlural(plan.length, "fellow")}${w.signoffs ? ` and ${ibPlural(w.signoffs, "sign-off")}` : ""}.${off ? ` ${firstName(u.name)}'s access is removed.` : ""}`);
+    go("#/people");
+  }
+};
+const HANDOVER_ACTIONS = {
+  async "leave-anyway"(el) {
+    const u = userById(el.dataset.id);
+    if (!(await askConfirm(`Remove ${u.name}'s access without handing over? What's waiting on them stays stuck until you do. You'll find it in your Inbox.`, { ok: "Remove access", danger: true }))) return;
+    await S.store.updateUser(u.id, { active: false });
+    S.ui.leaving = null; S.route.form = false;
+    toast(`${u.name}'s access is removed.`);
+    go("#/people");
+  }
+};
+/* What changes hands, applied to a copy of the records: the changed fields, then who can see each record. */
+function handoverData(data, items) {
+  const by = new Map(items.map((x) => [`${x.col}/${x.id}`, x.patch]));
+  return Object.fromEntries(Object.entries(data).map(([c, l]) => [c, l.map((d) => (by.has(`${c}/${d.id}`) ? { ...d, ...by.get(`${c}/${d.id}`) } : d))]));
+}
+function handoverCard(u) {
+  if (!u || u.id === (S.me || {}).id || !["supervisor", "pd"].includes(u.role)) return "";
+  const w = workOf(u.id);
+  if (!w.n) return "";
+  return `<div class="card card-pad" style="margin-top:14px"><h2>Hand over their work</h2><p class="muted small" style="margin:6px 0 12px">${esc(ibPlural(w.n, "fellow"))}${w.signoffs ? ` and ${esc(ibPlural(w.signoffs, "sign-off"))}` : ""}. Use this when they leave, or for a long absence.</p><button type="button" class="btn btn-sm" ${navAttr(`#/person/${u.id}/handover`)}>Hand over</button></div>`;
+}
+
+/* =====================================================================
    STAFF HOMES: the supervisor's home (one card per fellow, then "Review
    next"), the review-next sign-off flow, and the programme director's home
    (the year ahead, what's coming up, and sign-offs stuck with supervisors).
@@ -7719,7 +8267,7 @@ function viewReviewNext() {
     big: entryTitle(S.cur, e), bigText: true,
     sub: esc(`${userName(e.fellowId)} · waiting ${waitDays(e)} day${waitDays(e) === 1 ? "" : "s"}`)
   });
-  return `${head}${prev}
+  return `${head}${prev}${repeatNote(e)}
     <div class="card"><div class="kv">${rows}</div></div>
     ${attachmentsViewHTML(e) ? `<div style="margin-top:14px">${attachmentsViewHTML(e)}</div>` : ""}
     <form class="card card-pad form" data-form="review" data-flow="next" data-id="${esc(e.id)}" style="margin-top:14px">
@@ -7760,7 +8308,7 @@ function viewSupHome() {
   const top = `<div class="w-card dark stacked" style="--c:${WC.year}" data-card="queue"><button class="w-cardlink" ${navAttr("#/queue")} aria-label="Open sign-offs"></button>
     <span class="l"><span class="w-lrow"><b class="t">Sign-offs</b>${oldest > DAYS_WAITING_FLAG ? `<span class="w-cpill warn">Oldest ${oldest} days</span>` : ""}</span><small>${esc(lsub || "Nothing waiting")}</small></span>
     <span class="r"><b class="t num">${waiting}</b><small>waiting for you</small></span>
-    <span class="w-cta">${q.length ? `<button class="w-go lime" data-act="review-start">Review next ${icon("arrow", 20)}</button>` : `<span class="w-go lime off">✓ All caught up</span>`}</span></div>`;
+    <span class="w-cta">${q.length ? `<button class="w-go lime" data-act="review-start">Review next ${icon("arrow", 20)}</button>${q.length > 1 ? `<button class="w-go ghost" data-act="many-start">Sign several</button>` : ""}` : `<span class="w-go lime off">✓ All caught up</span>`}</span></div>`;
   const rows = mine.map((f) => ({ f, ev: evalF(f) })).sort((a, b) => q.filter((e) => e.fellowId === b.f.id).length - q.filter((e) => e.fellowId === a.f.id).length || a.f.name.localeCompare(b.f.name));
   const cards = rows.map(({ f, ev }) => staffFellowCard(f, ev, q, due)).join("");
   const other = [
@@ -7913,7 +8461,7 @@ function viewPdHome() {
     { key: "people", title: "People", colour: WC.people, pill: invites ? `<span class="w-cpill">${invites} invited</span>` : "", big: String(S.users.filter((u) => u.active !== false).length), rsub: `${list.length} fellows · ${sups} supervisors`, to: "#/people" }
   ].filter(Boolean);
   const up = comingUp(rows);
-  const stuckHTML = stuck.length ? `<div class="w-list">${stuck.map((g) => `<div class="w-row stuck-row"><span class="w-tile plain">${esc(initials(userName(g.sid)))}</span><span class="w-row-m"><span class="w-row-t">${esc(userName(g.sid))}</span><span class="w-row-s">${esc([...g.fellows].join(", "))} · oldest ${g.oldest} days</span></span><span class="w-row-r"><span class="w-row-v num">${g.list.length}</span></span><button class="btn btn-sm" data-act="copy-reminder" data-signer="${esc(g.sid)}">${icon("copy", 16)}Reminder</button></div>`).join("")}</div>`
+  const stuckHTML = stuck.length ? `<div class="w-list">${stuck.map((g) => `<div class="w-row stuck-row"><span class="w-tile plain">${esc(initials(userName(g.sid)))}</span><span class="w-row-m"><span class="w-row-t">${esc(userName(g.sid))}</span><span class="w-row-s">${esc([...g.fellows].join(", "))} · oldest ${g.oldest} days</span></span><span class="w-row-r"><span class="w-row-v num">${g.list.length}</span></span>${g.sid && !canSignOff(g.sid) ? `<button class="btn btn-sm" ${navAttr(`#/person/${g.sid}/handover`)}>Hand over</button>` : `<button class="btn btn-sm" data-act="copy-reminder" data-signer="${esc(g.sid)}">${icon("copy", 16)}Reminder</button>`}</div>`).join("")}</div>`
     : `<div class="w-list"><div class="w-empty">Nothing has waited over 2 weeks.</div></div>`;
   const sorted = flags.filter((x) => x.sev === "critical" && !/formative/i.test(x.text));
   // People a supervisor or the programme director has raised a concern about, then the reminders worth a conversation.
@@ -8719,6 +9267,11 @@ function inboxNeeds() {
   }
   if (curIsStale()) out.push({ colour: WC.alarm, icon: "refresh", title: "Programme setup needs updating", sub: "A newer version is ready.", go: "Update", act: "restore-cur", n: 1 });
   if (me.role === "pd") fellows().filter(readyToComplete).forEach((f) => out.push({ colour: AREA.projects.colour, icon: "star", title: `${ibNoDr(f.name)} has finished`, sub: "Training is over and the final outcome is recorded.", go: "Complete", act: "complete-fellow", id: f.id, n: 1 }));
+  if (me.role === "pd") {
+    leaversWithWork().forEach(({ id, w }) => out.push({ colour: WC.alarm, icon: "users", title: `Hand over ${ibNoDr(userName(id))}’s work`, sub: `They can’t sign off any more. ${ibPlural(w.n, "fellow")}${w.signoffs ? `, ${ibPlural(w.signoffs, "sign-off")}` : ""} waiting.`, go: "Choose", to: `#/person/${id}/handover`, n: 1 }));
+    const alone = withoutSupervisor().filter((f) => !(f.supervisorIds || []).length);
+    alone.forEach((f) => out.push({ colour: WC.alarm, icon: "users", title: `${ibNoDr(f.name)} has no supervisor`, sub: "Nobody can see their work or sign it off.", go: "Assign", to: `#/person/${f.id}`, n: 1 }));
+  }
   const q = queueEntries("mine"), todo = assessToDo(), ready = msfReady("mine"), revs = reviewsForMe();
   const n = q.length + todo.length + ready.length + revs.length;
   if (n) {
@@ -8728,6 +9281,10 @@ function inboxNeeds() {
     out.push({ colour: "ink", icon: "inbox", title: `${n} waiting for you`, sub: parts.join(" · "), go: "Review", to: "#/queue", n });
   }
   return out;
+}
+/* Forms started and not saved, on this device. They don't add to the number. */
+function inboxDrafts() {
+  return allDrafts().filter((d) => d.hash !== location.hash).map((d) => ({ colour: WC.people, icon: "edit", title: d.title || "Unfinished form", sub: `Started ${fmtDate(toISO(new Date(d.at)))}, not saved yet`, go: "Finish", to: d.hash, n: 0 }));
 }
 function inboxNeedCount() { return inboxNeeds().reduce((s, x) => s + (x.n || 1), 0); }
 
@@ -8821,21 +9378,22 @@ function inboxRow(it, seen) {
 }
 function inboxHTML() {
   const seen = S.ui.inboxPrev || "";
-  const needs = inboxNeeds(), ups = inboxUpdates();
+  const needs = inboxNeeds(), ups = inboxUpdates(), drafts = inboxDrafts();
   const n = needs.reduce((s, x) => s + (x.n || 1), 0);
   const head = `<div class="inbox-head"><h2>Inbox</h2><button class="w-circ" data-act="close-sheet-btn" aria-label="Close">${icon("x", 22)}</button></div>`;
-  if (!needs.length && !ups.length) {
+  if (!needs.length && !ups.length && !drafts.length) {
     const what = S.me.role === "fellow" ? "Returned entries, sign-offs, rotation changes and other news about your training show here." : "Sign-offs waiting for you and news about your fellows show here.";
     return `<div class="inbox">${head}<div class="ib-empty">${kPouch(84, BRAND.colour)}<b>All caught up</b><span>${esc(what)}</span></div></div>`;
   }
   const needSec = `<div class="ib-h"><h3>Needs you${n ? ` <span class="ib-count">${n > 99 ? "99+" : n}</span>` : ""}</h3></div>`
     + (needs.length ? `<div class="ib-list">${needs.map((x) => inboxRow(x, seen)).join("")}</div>` : `<p class="ib-none">${icon("check", 18)}Nothing needs you right now.</p>`);
+  const draftSec = drafts.length ? `<div class="ib-h"><h3>Not finished</h3></div><div class="ib-list">${drafts.map((x) => inboxRow(x, seen)).join("")}</div>` : "";
   const anyNew = ups.some((u) => !seen || u.at > seen);
   const label = (u) => (u.pin ? "Coming up" : ibDaysAgo(u.at) <= 0 ? "Today" : ibDaysAgo(u.at) < 7 ? "This week" : "Earlier");
   const groups = ibGroupBy(ups, label).map((g) => `<div class="ib-group">${esc(label(g[0]))}</div><div class="ib-list">${g.map((x) => inboxRow(x, seen)).join("")}</div>`).join("");
   const upSec = `<div class="ib-h"><h3>Updates</h3>${anyNew ? `<button class="ib-link" data-act="inbox-read">Mark all read</button>` : ""}</div>`
     + (ups.length ? groups : `<p class="ib-none">Nothing new in the last ${INBOX_DAYS} days.</p>`);
-  return `<div class="inbox">${head}${needSec}${upSec}</div>`;
+  return `<div class="inbox">${head}${needSec}${draftSec}${upSec}</div>`;
 }
 /* On a computer the inbox drops down under its button, so it is placed from the button. */
 function placeInbox() {
@@ -9089,9 +9647,9 @@ function setupSteps() {
       proj ? { k: "project", icon: "flask", t: "Add your QI project", auto: !!(det.title && det.guideId), sub: det.title || "Title, aims and guide",
         text: "Add your project's title and aims, and choose your guide. Milestone sign-offs go to your guide.", actions: [{ label: "Add project details", to: `#/projects/edit/${proj.id}` }] } : null,
       { k: "first", icon: "plus", t: "Log your first entry", auto: logged > 0, sub: logged ? "Done" : "A procedure, case or session",
-        text: "Use Quick log on your home page, or pick one here. It takes a minute.", actions: [{ label: "Procedure", to: "#/log/new/procedure" }, { label: "Case", to: "#/log/new/case" }, { label: "Academic session", to: "#/log/new/academic" }] },
+        text: "Use Quick log on your home page, or pick one here. It takes a minute, and a form you don't finish is kept on your phone.", actions: [{ label: "Procedure", to: "#/log/new/procedure" }, { label: "Case", to: "#/log/new/case" }, { label: "Academic session", to: "#/log/new/academic" }] },
       { k: "teaching", icon: "qr", t: "Feedback on your teaching", auto: (S.tfSessions || []).some((x) => x.fellowId === me.id), sub: "A QR code for attendees",
-        text: "Kangaroo collects feedback on each teaching session for you.", demo: "teaching", ack: "Got it" }
+        text: "Kangaroo collects anonymous feedback on each teaching session for you, one answer from each phone.", demo: "teaching", ack: "Got it" }
     ];
   } else if (me.role === "supervisor") {
     const mine = fellows().filter((f) => isCurrentFellow(f) && (f.supervisorIds || []).includes(me.id));
@@ -9101,14 +9659,14 @@ function setupSteps() {
       { k: "fellows", icon: "users", t: "Check your fellows", sub: mine.length ? mine.map((f) => firstName(f.name)).join(", ") : "None assigned yet",
         text: mine.length ? "These fellows are assigned to you. If someone is missing or shouldn't be here, tell the programme director." : "Your fellows will appear here once the programme director assigns them.", ack: "Looks right" },
       install,
-      { k: "signoffs", icon: "check", t: "How sign-off works", auto: signed, sub: "One at a time, or Review next",
-        text: "Fellows send you entries to sign off. Check each one, then sign it off or return it with a comment. Review next takes you through them all in turn.", actions: [{ label: "Open sign-offs", to: "#/queue", marks: true }] },
+      { k: "signoffs", icon: "check", t: "How sign-off works", auto: signed, sub: "One at a time, or several together",
+        text: "Fellows send you entries to sign off. Check each one, then sign it off or return it with a comment. Review next takes you through them all in turn. Sign several lets you tick the routine ones and sign them together.", actions: [{ label: "Open sign-offs", to: "#/queue", marks: true }] },
       { k: "formative", icon: "clip", t: "The quarterly formative", auto: formative, sub: "One a quarter for each fellow",
         text: "Each quarter, complete a formative for each of your fellows. It ends with your view of their overall progress: on track, some concerns or needs support. That's what the fellow and programme director see.", ack: "Got it" },
-      { k: "requests", icon: "inbox", t: "Assessment requests", sub: "Mini-CEX, DOPS and CbD",
-        text: "Fellows can ask you for a mini-CEX, DOPS or CbD. Requests come to your inbox. Completing one on the day is easiest.", ack: "Got it" },
+      { k: "requests", icon: "inbox", t: "Assessment requests", sub: "Mini-CEX, DOPS, CbD and colleague feedback",
+        text: "Fellows can ask you for a mini-CEX, DOPS or CbD. Requests come to your inbox. For multi-source feedback you see who was asked and the combined answers, and you release the results.", ack: "Got it" },
       { k: "reports", icon: "file", t: "End-of-year reports", sub: "Before each summative",
-        text: "Before each end-of-year summative you write a short report. Kangaroo shows the fellow's progress and self-review next to it.", ack: "Got it" }
+        text: "Before each end-of-year summative each supervisor writes a short report of their own. Kangaroo shows the fellow's progress and self-review next to it.", ack: "Got it" }
     ];
   } else {
     const ay = ayStartFor(new Date()).getFullYear();
@@ -9137,6 +9695,8 @@ function setupSteps() {
         text: "Add each fellow with their start date and supervisors. The start date sets when things are due for them.", actions: [{ label: "Add a person", to: "#/people/new" }] },
       { k: "rota", icon: "grid", t: "Plan rotations", auto: nFel > 0 && !gaps, sub: nFel ? (gaps ? `${gaps} fellow${gaps === 1 ? "" : "s"} with blocks to plan` : "Every required block planned") : "Once fellows have joined",
         text: "Plan each fellow's blocks month by month. Fellows are told when their plan changes.", actions: [{ label: "Open rotations", to: "#/rota" }] },
+      { k: "changes", icon: "users", t: "When people leave or pause", sub: "Handover, leave and finishing",
+        text: "Open the person in People. Hand over moves a supervisor's fellows and sign-offs to someone else. A fellow's Rotations page has Leave or extra time, which moves their due dates. Mark as completed closes a finished fellow's portfolio to changes.", actions: [{ label: "Open People", to: "#/people" }], ack: "Got it" },
       install
     ];
   }
@@ -9220,7 +9780,7 @@ function tfDemoHTML() {
         <div class="tfd-res"><span class="tfd-scan">Scan to give feedback</span><span class="tfd-n"><b data-n>0</b> responses</span><span class="tfd-q">“Clear and practical”</span><span class="tfd-print">${icon("print", 14)}Print summary</span></div>
       </div></div>
     </div><p class="tfd-cap" data-cap aria-hidden="true">${esc(TFD_CAPS[0])}</p>
-    <p class="sr-only">How it works: log your teaching session, open it and tap Collect feedback to get a QR code, show the QR code on your last slide, and attendees' anonymous answers come back to Kangaroo, ready to print for your portfolio.</p>`;
+    <p class="sr-only">How it works: log your teaching session, open it, tap Collect feedback to get a QR code, show the QR code on your last slide, and attendees' anonymous answers come back to Kangaroo, ready to print for your portfolio.</p>`;
 }
 function runTfDemo() {
   const box = document.querySelector(".su-sheet .tfd");
@@ -9445,7 +10005,7 @@ function boot() {
     if (e.key === "Escape" && S.sheet) closeSheet();
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
   });
-  window.addEventListener("hashchange", () => render());
+  window.addEventListener("hashchange", () => { draftFlush(); render(); draftLeft(); });
   createStore().then((store) => {
     S.store = store;
     guardStore(store);
@@ -9465,6 +10025,7 @@ function onAuth(state) {
   if (state.status === "ready") {
     if (!S.me || S.me.id !== state.me.id) { S.tour = null; S.ui.setupAll = false; }
     S.me = state.me;
+    noteDevice();
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
     S.loaded = new Set(); S.loadFailed = new Set(); S.shown = false; S.loadFrom = Date.now();
     S.store.onListError = (name) => { S.loadFailed.add(name); dataChanged(); };
@@ -9518,7 +10079,7 @@ function dataChanged() {
 const ROUTE_ROLES = {
   home: ["fellow", "supervisor", "pd"], area: ["fellow"],
   log: ["fellow"], cpd: ["fellow"], curriculum: ["fellow"], rotations: ["fellow"], rota: ["supervisor", "pd"], tfresults: ["fellow", "supervisor", "pd"],
-  queue: ["supervisor", "pd"], "review-next": ["supervisor", "pd"], fellows: ["supervisor"], cohort: ["pd"], people: ["pd"], person: ["pd"], settings: ["pd"],
+  queue: ["supervisor", "pd"], "review-next": ["supervisor", "pd"], "sign-several": ["supervisor", "pd"], fellows: ["supervisor"], cohort: ["pd"], people: ["pd"], person: ["pd"], settings: ["pd"],
   fellow: ["supervisor", "pd"], entry: ["fellow", "supervisor", "pd"],
   assess: ["fellow"], assessment: ["fellow", "supervisor", "pd"], msf: ["fellow", "supervisor", "pd"],
   more: ["fellow"], projects: ["fellow"], documents: ["fellow"], reviews: ["fellow"], review: ["fellow", "supervisor", "pd"],
@@ -9530,11 +10091,11 @@ const allowed = (name) => (ROUTE_ROLES[name] || []).includes(S.me.role);
 function render() {
   const root = $("#app");
   const rateMatch = (location.hash || "").match(/^#\/rate\/([A-Za-z0-9_-]{8,})/);
-  if (rateMatch && S.store) { setChrome("page"); S.route = { name: "rate", form: true }; root.innerHTML = viewRater(rateMatch[1]); return; }
+  if (rateMatch && S.store) { setChrome("page"); S.route = { name: "rate", form: true }; root.innerHTML = viewRater(rateMatch[1]); restoreDrafts(); return; }
   const tfMatch = (location.hash || "").match(/^#\/feedback\/([A-Za-z0-9_-]{8,64})/);
   if (tfMatch && S.store) {
     if (S.tfHash !== location.hash) { S.tf = null; S.tfHash = location.hash; }
-    setChrome("page"); S.route = { name: "feedback", form: true }; root.innerHTML = viewTfForm(tfMatch[1]); return;
+    setChrome("page"); S.route = { name: "feedback", form: true }; root.innerHTML = viewTfForm(tfMatch[1]); restoreDrafts(); return;
   }
   S.tfHash = null;
   if (!S.auth) { setChrome("splash"); root.innerHTML = splashHTML(); return; }
@@ -9559,6 +10120,7 @@ function render() {
   S.lastHash = location.hash;
   root.innerHTML = shell(body);
   if (hashChanged) window.scrollTo(0, 0);
+  restoreDrafts();
   // The tour is modal: keep focus inside it across re-renders (new data arriving redraws the page).
   if (S.tour && (!tourWas || !document.activeElement || document.activeElement === document.body)) focusTour();
   fillQrCodes();
@@ -9605,6 +10167,7 @@ function view(r) {
     case "log":
       if (p[1] === "new") { r.form = true; return viewEntryForm(null, p[2], p[3]); }
       if (p[1] === "summary") return viewTrainingSummary(S.me, true);
+      if (p[1] === "download") return viewLogDownload(S.me, true);
       return viewLogbook(S.me, true);
     case "entry":
       if (p[2] === "edit") { r.form = true; return viewEntryForm(p[1]); }
@@ -9641,7 +10204,7 @@ function view(r) {
       const u = userById(p[1]);
       if (!u) return `${whead({ title: "Fellow not found", colour: WC.people, compact: true })}<div class="empty">Fellow not found.</div>`;
       const tab = p[2] || "";
-      if (tab === "log") return p[3] === "summary" ? viewTrainingSummary(u, false) : viewLogbook(u, false);
+      if (tab === "log") return p[3] === "summary" ? viewTrainingSummary(u, false) : p[3] === "download" ? viewLogDownload(u, false) : viewLogbook(u, false);
       if (tab === "cpd") return p[3] === "diary" ? viewCpdDiary(u, false) : viewCPD(u, false);
       if (tab === "projects") return viewProjects(u, false);
       if (tab === "documents") return viewDocuments(u, false);
@@ -9664,7 +10227,8 @@ function view(r) {
     case "people":
       if (p[1] === "new") { r.form = true; return viewPersonForm(null); }
       return viewPeople();
-    case "person": r.form = true; return viewPersonForm(p[1]);
+    case "person": r.form = p[2] !== "handover" || recordsLoaded(); return p[2] === "handover" ? viewHandover(p[1]) : viewPersonForm(p[1]);
+    case "sign-several": return viewSignMany();
     case "settings": r.form = true; return viewSettings();
   }
   return `<div class="empty">Page not found.</div>`;
@@ -9698,11 +10262,11 @@ function closeSheet() {
   renderSheet();
 }
 /* In-page confirmation: the browser's own dialog is blocked in some embedded viewers. */
-function askConfirm(msg, { ok = "Confirm", danger = false } = {}) {
+function askConfirm(msg, { ok = "Confirm", danger = false, cancel = "Cancel", more = "" } = {}) {
   if (S.confirmResolve) S.confirmResolve(false);
   return new Promise((resolve) => {
     S.confirmResolve = resolve;
-    S.sheet = `<h2>Please confirm</h2><p style="margin:0 0 20px;font-size:17px">${esc(msg)}</p><div class="btn-row" style="justify-content:flex-end"><button class="btn" data-act="confirm-no">Cancel</button><button class="btn ${danger ? "btn-danger" : "btn-primary"}" data-act="confirm-yes">${esc(ok)}</button></div>`;
+    S.sheet = `<h2>Please confirm</h2><p style="margin:0 0 20px;font-size:17px">${esc(msg)}</p>${more}<div class="btn-row" style="justify-content:flex-end"><button class="btn" data-act="confirm-no">${esc(cancel)}</button><button class="btn ${danger ? "btn-danger" : "btn-primary"}" data-act="confirm-yes">${esc(ok)}</button></div>`;
     renderSheet();
   });
 }
@@ -10090,6 +10654,7 @@ function viewLogbook(u, self) {
       self ? act("plus", "Add", `data-act="new-entry"`) : null,
       act("clock", "Waiting", `data-act="log-status-set" data-status="pending"`, { on: S.ui.logStatus === "pending", badge: pending || "" }),
       act("flag", "Returned", `data-act="log-status-set" data-status="returned"`, { on: S.ui.logStatus === "returned", badge: returned || "" }),
+      act("down", "Download", navAttr(fellowRoute(u, self, "log/download"))),
       act("file", "Summary of training", navAttr(fellowRoute(u, self, "log/summary")))
     ]
   });
@@ -10191,7 +10756,7 @@ function viewEntryDetail(id) {
   const so = e.signoff;
   let soBox = "";
   const L = soLabels(et);
-  if (e.status === "signed" && so) soBox = `<div class="signoff-box"><span class="status s-good"><span class="dot">✓</span>${esc(L.signed)}</span> by ${esc(so.byName || userName(so.by))} on ${esc(fmtDate((so.at || "").slice(0, 10)))}${so.level ? ` · ${esc(optionName(S.cur, { type: "select", source: "supervisionLevels" }, so.level))}` : ""}${so.comment ? `<div class="muted" style="margin-top:6px">“${esc(so.comment)}”</div>` : ""}</div>`;
+  if (e.status === "signed" && so) soBox = `<div class="signoff-box"><span class="status s-good"><span class="dot">✓</span>${esc(L.signed)}</span> by ${esc(so.byName || userName(so.by))} on ${esc(fmtDate((so.at || "").slice(0, 10)))}${so.level ? ` · ${esc(optionName(S.cur, { type: "select", source: "supervisionLevels" }, so.level))}` : ""}${so.comment ? `<div class="muted" style="margin-top:6px">“${esc(so.comment)}”</div>` : ""}${so.together > 1 && !owner ? `<div class="muted small" style="margin-top:6px">Signed together with ${so.together - 1} other${so.together === 2 ? "" : "s"}.</div>` : ""}</div>`;
   else if (e.status === "returned" && so) soBox = `<div class="signoff-box"><span class="status s-critical"><span class="dot">✕</span>${esc(L.returned)}</span> by ${esc(so.byName || userName(so.by))}<div style="margin-top:6px">“${esc(so.comment || "")}”</div></div>`;
   else if (e.status === "pending") soBox = `<div class="signoff-box"><span class="status s-warning"><span class="dot">!</span>${esc(L.pending)}</span>${e.signerId ? `<div class="so-to">${esc(sentTo(e.signerId, L))}</div>` : ""}${so && so.decision === "returned" ? `<div class="muted small" style="margin-top:6px">Previously returned: “${esc(so.comment || "")}”</div>` : ""}</div>`;
   const acts = [];
@@ -10222,7 +10787,7 @@ function viewEntryDetail(id) {
     doneBox = `<div class="so-done ${done.decision === "signed" ? "ok" : "back"}" role="status"><p><b>${esc(msg)}</b> ${esc(left)}</p><div class="btn-row">${nx ? `<button class="btn btn-primary" ${navAttr(`#/entry/${nx.id}`)}>Next: ${esc(entryTitle(S.cur, nx))} · ${esc(firstName(userName(nx.fellowId)))} ${icon("arrow", 18)}</button>` : ""}<button class="btn" ${navAttr("#/queue")}>${nx ? "All sign-offs" : "Back to sign-offs"}</button></div></div>`;
   }
   return `${head}
-    ${doneBox}
+    ${doneBox}${e.status === "pending" ? repeatNote(e) : ""}
     <div class="card"><div class="kv">${rows}</div>${soBox}</div>
     ${attachmentsViewHTML(e) ? `<div style="margin-top:12px">${attachmentsViewHTML(e)}</div>` : ""}
     ${tfCardHTML(e) ? `<div style="margin-top:12px">${tfCardHTML(e)}</div>` : ""}
@@ -10301,7 +10866,7 @@ function viewQueue() {
     title: "Sign-offs", colour: WC.log, kicker: scope === "mine" ? "Sent to you" : allLabel, big: String(total), unit: " waiting",
     tab: queueEntries("mine").length ? { label: "Review next", right: `${queueEntries("mine").length} for you`, attrs: `data-act="review-start"`, icon: "arrow" } : null,
     sub: "Oldest first",
-    acts: [act("inbox", `Sent to me · ${queueEntries("mine").length}`, `data-act="queue-scope" data-scope="mine"`, { on: scope === "mine" }), act("users", `${allLabel} · ${queueEntries("all").length}`, `data-act="queue-scope" data-scope="all"`, { on: scope === "all" })]
+    acts: [act("inbox", `Sent to me · ${queueEntries("mine").length}`, `data-act="queue-scope" data-scope="mine"`, { on: scope === "mine" }), act("users", `${allLabel} · ${queueEntries("all").length}`, `data-act="queue-scope" data-scope="all"`, { on: scope === "all" }), queueEntries("mine").length > 1 ? act("check", "Sign several", `data-act="many-start"`) : null]
   });
   return `${head}
     <div class="stack">${extra}<div><div class="card"><div class="card-head"><h2>Logbook sign-offs</h2><span class="muted">${list.length}</span></div>${list.length ? `<ul class="list">${list.map((e) => entryRow(e, { showFellow: true, hideStatus: true })).join("")}</ul>` : `<div class="empty">Nothing waiting.</div>`}</div></div></div>`;
@@ -10337,7 +10902,7 @@ function viewPeople() {
   const personRow = (u) => `<li class="row" data-act="nav" data-to="#/person/${esc(u.id)}"><div class="avatar" style="width:36px;height:36px">${esc(initials(u.name))}</div>
     <div class="row-main"><div class="row-title">${esc(u.name)}${u.active === false ? ' <span class="muted small">(deactivated)</span>' : ""}</div>
     <div class="row-sub">${esc(u.email)}${u.role === "fellow" ? ` · Supervisors: ${esc((u.supervisorIds || []).map(userName).join(", ") || "none")}` : ""}</div>
-    ${startDateOff(u) ? `<div class="row-sub" style="color:var(--warning-ink);font-weight:700">! Starts ${esc(fmtDate(u.startDate))}, not 1 ${esc(MONTH_LONG[(((S.cur.programme || {}).yearStartMonth || 9) - 1)])}: all their dates follow this</div>` : ""}</div><div class="row-side muted">›</div></li>`;
+    ${startDateOff(u) ? `<div class="row-sub" style="color:var(--text);font-weight:700">! Starts ${esc(fmtDate(u.startDate))}, not 1 ${esc(MONTH_LONG[(((S.cur.programme || {}).yearStartMonth || 9) - 1)])}: all their dates follow this</div>` : ""}</div><div class="row-side muted">›</div></li>`;
   const done = S.users.filter((u) => u.role === "fellow" && u.completedAt && u.active !== false).sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)));
   const doneCard = done.length ? `<div class="card"><div class="card-head"><h2>Completed fellows</h2><span class="muted">${done.length}</span></div><ul class="list">${done.map(personRow).join("")}</ul></div>` : "";
   const section = (r, label) => { const l = byRole(r).filter((u) => !done.includes(u)); return `<div class="card"><div class="card-head"><h2>${label}</h2><span class="muted">${l.length}</span></div>${l.length ? `<ul class="list">${l.map(personRow).join("")}</ul>` : `<div class="empty">None yet.</div>`}</div>`; };
@@ -10377,7 +10942,7 @@ function viewPersonForm(id) {
     </div>
     <div class="notice bad hidden" data-form-error></div>
     <div class="form-actions"><button type="button" class="btn" data-act="nav" data-to="#/people">Cancel</button><button type="submit" class="btn btn-primary">${u ? "Save" : S.store.mode === "firebase" ? (mailUrl() ? "Send invitation" : "Save invitation") : "Add"}</button></div>
-  </form>${completedCard(u)}`;
+  </form>${completedCard(u)}${handoverCard(u)}`;
 }
 
 /* ---------- Settings (PD) ---------- */
@@ -10650,6 +11215,10 @@ async function onClick(ev) {
     if (act === "open-anyway") { S.shown = true; render(); return; }
     if (act === "reload") { location.reload(); return; }
     if (OUTBOX_ACTIONS[act]) { await OUTBOX_ACTIONS[act](el); return; }
+    if (DRAFT_ACTIONS[act]) { await DRAFT_ACTIONS[act](el); return; }
+    if (HANDOVER_ACTIONS[act]) { await HANDOVER_ACTIONS[act](el); return; }
+    if (MANY_ACTIONS[act]) { await MANY_ACTIONS[act](el); return; }
+    if (LOGBOOK_ACTIONS[act]) { await LOGBOOK_ACTIONS[act](el); return; }
     if (TOUR_ACTIONS[act]) { await TOUR_ACTIONS[act](el); return; }
     if (SETUP_ACTIONS[act]) { await SETUP_ACTIONS[act](el); return; }
     switch (act) {
@@ -10669,6 +11238,7 @@ async function onClick(ev) {
       case "share-records": await shareRecords(); break;
       case "sign-out":
         if (S.me && obWaiting().length && !(await askConfirm(`${obWaiting().length === 1 ? "One change hasn't" : `${obWaiting().length} changes haven't`} synced yet. ${obWaiting().length === 1 ? "It" : "They"} will sync the next time you sign in on this device.`, { ok: "Sign out" }))) break;
+        { const n = allDrafts().length; if (n && !(await askConfirm(`You have ${ibPlural(n, "unfinished form")} on this device. Signing out deletes ${n === 1 ? "it" : "them"}.`, { ok: "Sign out", danger: true }))) break; dropAllDrafts(); }
         S.sheet = null; S.confirmResolve = null; history.replaceState(null, "", "#/"); await S.store.signOut(); break;
       case "reset-demo": if (await askConfirm("Reset all demo data back to the starting cohort?", { ok: "Reset", danger: true })) { await S.store.resetDemo(); toast("Demo data reset"); } break;
       case "auth-tab": S.ui.authTab = el.dataset.tab; render(); break;
@@ -10832,7 +11402,12 @@ async function onSubmit(ev) {
   const kind = form.dataset.form;
   const btns = $$("button[type=submit]", form);
   btns.forEach((b) => (b.disabled = true));
+  const draft = draftable(form) ? draftKey(kind) : null, startHash = location.hash;
+  draftFlush();
+  const oldErr = $("[data-form-error]", form);
+  if (oldErr) oldErr.classList.add("hidden"); // from an earlier try
   try {
+    if (HANDOVER_SUBMIT[kind]) { await HANDOVER_SUBMIT[kind](form, ev); return; }
     if (ASSESS_SUBMIT[kind]) { await ASSESS_SUBMIT[kind](form, ev); return; }
     if (TRAINING_SUBMIT[kind]) { await TRAINING_SUBMIT[kind](form, ev); return; }
     if (P3_SUBMIT[kind]) { await P3_SUBMIT[kind](form, ev); return; }
@@ -10861,6 +11436,8 @@ async function onSubmit(ev) {
       if (errors.length) { formError(form, errors); return; }
       if (phi.length && !(await askConfirm(`${phi.join(", ")} may contain a patient identifier (a long number, "baby of", a date of birth). Save anyway?`, { ok: "Save anyway" }))) return;
       const id = form.dataset.id || null;
+      const doubts = entryDoubts(et, data, id);
+      if (doubts.length && !(await askConfirm(doubts.join(" "), { ok: "Yes, save it", cancel: "Go back" }))) return;
       const entry = {
         type: et.id, data,
         status: wantsSignoff ? "pending" : "logged",
@@ -10925,6 +11502,11 @@ async function onSubmit(ev) {
         if (id !== S.me.id) p.active = fd.get("active") === "on";
         if (errs.length) { formError(form, errs); return; }
         const before = userById(id) || {};
+        // Someone people rely on is leaving, or won't be able to sign off: hand their work over first.
+        if (canSignOff(id) && (p.active === false || role === "fellow") && workOf(id).n) {
+          if (role === "fellow") { formError(form, `Hand over ${firstName(before.name)}'s work first, below.`); return; }
+          S.ui.leaving = id; S.route.form = false; go(`#/person/${id}/handover`); return;
+        }
         const moved = role === "fellow" && !sameList(before.supervisorIds, p.supervisorIds);
         if (moved && !recordsLoaded()) { formError(form, "Records are still loading. Try again in a few seconds."); return; }
         await S.store.updateUser(id, p, role === "fellow" && recordsLoaded() ? allRecords() : null);
@@ -10949,15 +11531,24 @@ async function onSubmit(ev) {
     formError(form, authError(err));
   } finally {
     btns.forEach((b) => (b.disabled = false));
+    // Saved: the form is closed, or about to be, and showed no error, so its draft isn't needed.
+    const box = $("[data-form-error]", form);
+    if (draft && (!form.isConnected || location.hash !== startHash || S.route.form === false) && (!box || box.classList.contains("hidden"))) dropDraft(kind, draft);
   }
 }
 
 function onInput(ev) {
   const t = ev.target;
+  draftTouch(t.closest && t.closest("form[data-form]"));
   if (t.matches("[data-phi]")) {
     const w = $(`[data-phi-warn="${t.name}"]`, t.closest("form") || document);
     if (w) w.classList.toggle("hidden", !PHI_RE.test(t.value));
   }
+}
+/* Some documents have to be renewed, so they need an expiry date. */
+function expiryLabel(t) {
+  const need = docExpires(t.value), lab = $('label[for="f-expiry"]');
+  if (lab) lab.innerHTML = need ? `Expiry date <span class="req-star">*</span>` : "Expiry date (if any)";
 }
 function onChange(ev) {
   const t = ev.target;
@@ -10965,11 +11556,11 @@ function onChange(ev) {
   if (t.matches("[data-quick]")) { S.ui.quickType = t.value; try { safeStorage().setItem("neo-quick", t.value); } catch (e) { /* ignore */ } return; }
   if (t.matches("[data-attach-input]")) { handleAttachInput(t); return; }
   const act = t.dataset.actChange;
+  draftTouch(t.closest && t.closest("form[data-form]"));
+  if (act === "many-pick") { const pick = manyPicked(); if (t.checked) pick.add(t.value); else pick.delete(t.value); const b = $("[data-act=many-sign]"); if (b) { b.disabled = !pick.size; b.textContent = manyLabel(); } return; }
+  if (act === "log-out") { onLogOut(t); return; }
   if (act === "time-exams") { toggleTimeExams(t.closest("form")); return; }
-  if (t.id === "f-docType") { // some documents have to be renewed, so they need an expiry date
-    const need = docExpires(t.value), lab = $('label[for="f-expiry"]');
-    if (lab) lab.innerHTML = need ? `Expiry date <span class="req-star">*</span>` : "Expiry date (if any)";
-  }
+  if (t.id === "f-docType") expiryLabel(t);
   if (act === "toggle-signer") { const w = $("[data-signer-wrap]"); if (w) w.classList.toggle("hidden", !t.checked); }
   if (act === "role") { const w = $("[data-fellow-only]"); if (w) w.classList.toggle("hidden", t.value !== "fellow"); }
   if (act === "centre-logo" && t.files && t.files[0]) {
