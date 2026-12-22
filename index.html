@@ -2,10 +2,13 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sizLjvav43A9hQlfvUu19NErI83lBiqRlYue1c4HrAg=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WdpTfpAltQl39b/YHEecIacN0H4iaMtBigfjZ2PCtIU=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4B683">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&display=swap">
@@ -659,7 +662,19 @@ body.focus .toast::before { color: #2E6B3A; }
 .net-bar { display: flex; align-items: center; justify-content: center; gap: 10px; background: #ECE9E1; color: #1E1E1E; font-size: 14px; font-weight: 600; padding: 9px 16px; border-bottom: 2px solid var(--line-ink); text-align: left; }
 .net-dot { width: 10px; height: 10px; border-radius: 50%; background: #6B6862; flex: none; }
 .load-bar { background: #F5C451; }
-@media print { .net-bar { display: none !important; } }
+/* Opened before the records arrived: soft bars where the figures will be. */
+.filling .w-card .r .t, .filling .w-card small { color: transparent !important; background: rgba(30, 30, 30, 0.13); border-radius: 8px; }
+.filling .w-card.dark .r .t, .filling .w-card.dark small { background: rgba(255, 255, 255, 0.2); }
+.filling .w-card .r .t { line-height: 1; min-width: 56px; }
+.filling .w-card .w-lrow > :not(.t), .filling .w-card .r small svg { visibility: hidden; }
+.filling .layout.home section { display: none; }
+/* Still asking the server for anything newer: a thin line, no words. */
+.busy-line { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; animation: busy-in 0.4s ease-out both; }
+.busy-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 34%; border-radius: 3px; background: #EBA26A; animation: busy-run 1.5s ease-in-out infinite; }
+@keyframes busy-in { from { opacity: 0; } }
+@keyframes busy-run { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+@media (prefers-reduced-motion: reduce) { .busy-line::before { width: 100%; opacity: 0.55; animation: none; } }
+@media print { .net-bar, .busy-line { display: none !important; } }
 
 /* ---------- New version ready (as in Outcome1) ---------- */
 .update-pill { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45;
@@ -703,6 +718,9 @@ body.on-splash { background: #F4B683; }
 .splash-note { min-height: 76px; text-align: center; font-size: 16px; font-weight: 600; padding: 0 28px; }
 .splash-note p { margin: 0 0 14px; }
 .splash-word { font-size: 40px; font-weight: 900; letter-spacing: -0.05em; }
+.open-in { animation: open-in 0.22s ease-out; }
+@keyframes open-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .open-in { animation: none; } }
 
 /* ---------- Sign-in: Night ---------- */
 body.on-auth { background: #141414; }
@@ -3534,7 +3552,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.25.0 (new addresses, review lock and history)";
+const APP_VERSION = "0.26.0 (opens straight away)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -3841,8 +3859,30 @@ class DemoStore {
 /* =====================================================================
    FIREBASE STORE  (Auth + Firestore, loaded only when configured)
    ===================================================================== */
+const fromPhone = (snap) => !!(snap.metadata && snap.metadata.fromCache);
+/* How many records each list had when it was last complete on this phone, for this person in this role. */
+function copyNote(uid, role) {
+  const all = "kangaroo-copy:", key = `${all}${uid}:${role}`, ls = safeStorage();
+  let n = null, others = false;
+  try {
+    n = JSON.parse(ls.getItem(key) || "null");
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.startsWith(all) && k !== key) others = true; }
+  } catch (e) { /* start again */ }
+  const has = (name) => !!n && name in n;
+  return {
+    has,
+    // Never noted: take a list with something in it, unless the phone has been used by someone else or in another
+    // role (it may be their part of it). Their own profile alone isn't the list of people.
+    whole: (name, count) => (has(name) ? count >= n[name] : count > (name === "users" ? 1 : 0) && !others),
+    set(name, count) { if (has(name) && n[name] === count) return; n = { ...(n || {}), [name]: count }; try { ls.setItem(key, JSON.stringify(n)); } catch (e) { /* full: next time waits for the server */ } },
+    clear() { n = null; try { Object.keys(ls).filter((k) => k.startsWith(`${all}${uid}:`)).forEach((k) => ls.removeItem(k)); } catch (e) { /* ignore */ } }
+  };
+}
+
 class FirebaseStore {
-  constructor(config) { this.mode = "firebase"; this.config = config; }
+  constructor(config) { this.mode = "firebase"; this.config = config; this.copy = copyNote("", ""); }
+  /* Called before the lists are followed, as whose copy it is decides what can be trusted. */
+  copyFor(me) { this.copy = copyNote(me.id, me.role); }
   async init() {
     const [appMod, authMod, fsMod] = await Promise.all([
       import(`${FIREBASE_SDK}/firebase-app.js`),
@@ -3852,6 +3892,7 @@ class FirebaseStore {
     this.A = authMod;
     this.F = fsMod;
     this.app = appMod.initializeApp(this.config);
+    this.holdAccountCheck();
     // Email and password only: leaving out the Google and pop-up sign-in parts means one less script to load.
     this.auth = authMod.initializeAuth
       ? authMod.initializeAuth(this.app, { persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence, authMod.browserSessionPersistence] })
@@ -3915,37 +3956,83 @@ class FirebaseStore {
   newId(name) { return this.F.doc(this.col(name)).id; }
   col(path) { return this.F.collection(this.db, path); }
 
+  /* ----- opening from this phone's own copy -----
+     Everything the app showed last time is still on the phone, so it opens from that at once and the
+     server catches up a moment later. Three things used to wait for the server first: Firebase's check
+     of the account, the person's profile, and every list with nothing in it. */
+
+  /* Firebase asks its server about the account before saying who is signed in. Whoever was signed in on
+     this phone still is, so that first question is answered "no connection" (Firebase then carries on with
+     what it has kept) and asked properly once the app is open. */
+  holdAccountCheck() {
+    const real = window.fetch;
+    if (typeof real !== "function") return;
+    const held = (input, init) => /^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//.test(String((input && input.url) || input))
+      ? Promise.reject(new TypeError("Held until the app is open")) : real.call(window, input, init);
+    window.fetch = held;
+    this.letAccountCheck = () => { this.letAccountCheck = null; if (window.fetch === held) window.fetch = real; };
+    setTimeout(() => { if (this.letAccountCheck) this.letAccountCheck(); }, 15000);
+  }
+  /* The question that was held back. If the account has gone, Firebase signs out and the sign-in page shows.
+     Asked once the records are up to date (settled), because the answer makes the database reconnect. */
+  async checkAccount(user, me) {
+    const still = () => !!this.auth.currentUser && this.auth.currentUser.uid === user.uid; // not if someone else has signed in since
+    if (!still()) return;
+    try { await user.reload(); } catch (e) { return; } // no connection: the security rules check every request anyway
+    if (still()) this.matchEmail(user, me);
+  }
+  settled() { const f = this.whenSettled; this.whenSettled = null; if (f) f(); }
+  /* They have confirmed a new address since their profile was saved. */
+  matchEmail(user, me) {
+    if (user.emailVerified && user.email && lower(user.email) !== lower(me.email)) this.syncEmail(user).catch((e) => console.warn("new address not saved yet", e));
+  }
+  async profileHere(uid) {
+    if (!this.F.getDocFromCache) return null;
+    try {
+      const s = await this.F.getDocFromCache(this.ref(`users/${uid}`));
+      return s.exists() && s.data().active !== false ? { id: uid, ...s.data() } : null;
+    } catch (e) { return null; } // not kept on this phone
+  }
+
   onAuth(cb) {
     this.authCb = cb;
     this.A.onAuthStateChanged(this.auth, (user) => this.handleUser(user));
   }
-  async handleUser(user) {
-    const cb = this.authCb;
-    {
-      if (!user) return cb({ status: "signedOut" });
-      try {
-        const snap = await this.F.getDoc(this.ref(`users/${user.uid}`));
-        if (snap.exists()) {
-          const me = { id: user.uid, ...snap.data() };
-          if (me.active === false) { this.forget(); return cb({ status: "inactive", authUser: user }); }
-          if (user.emailVerified && user.email && lower(user.email) !== lower(me.email)) this.syncEmail(user).catch((e) => console.warn("new address not saved yet", e));
-          return cb({ status: "ready", me });
-        }
-        const email = lower(user.email);
-        const [inv, boot] = await Promise.all([
-          this.F.getDoc(this.ref(`invites/${email}`)),
-          this.F.getDoc(this.ref("meta/bootstrap"))
-        ]);
-        cb({
-          status: "needsProfile",
-          authUser: { uid: user.uid, email, displayName: user.displayName || "" },
-          emailVerified: !!user.emailVerified,
-          invite: inv.exists() && [null, undefined, user.uid].includes(inv.data().usedBy) ? inv.data() : null,
-          canBootstrap: !boot.exists()
-        });
-      } catch (err) {
-        cb({ status: "error", error: err.message || String(err) });
+  async handleUser(user, fromServer) {
+    const cb = this.authCb, held = !!this.letAccountCheck;
+    if (held) this.letAccountCheck();
+    if (!user) return cb({ status: "signedOut" });
+    const here = fromServer ? null : await this.profileHere(user.uid);
+    if (here) {
+      cb({ status: "ready", me: here });
+      this.matchEmail(user, here);
+      if (held) { this.whenSettled = () => this.checkAccount(user, here); setTimeout(() => this.settled(), 10 * 60000); }
+      return undefined;
+    }
+    try {
+      // Not on this phone yet, or still joining: ask the server, starting with the check that was held back.
+      if (held) { await user.reload().catch(() => {}); if (!this.auth.currentUser) return undefined; }
+      const snap = await this.F.getDoc(this.ref(`users/${user.uid}`));
+      if (snap.exists()) {
+        const me = { id: user.uid, ...snap.data() };
+        if (me.active === false) { this.forget(); return cb({ status: "inactive", authUser: user }); }
+        this.matchEmail(user, me);
+        return cb({ status: "ready", me });
       }
+      const email = lower(user.email);
+      const [inv, boot] = await Promise.all([
+        this.F.getDoc(this.ref(`invites/${email}`)),
+        this.F.getDoc(this.ref("meta/bootstrap"))
+      ]);
+      return cb({
+        status: "needsProfile",
+        authUser: { uid: user.uid, email, displayName: user.displayName || "" },
+        emailVerified: !!user.emailVerified,
+        invite: inv.exists() && [null, undefined, user.uid].includes(inv.data().usedBy) ? inv.data() : null,
+        canBootstrap: !boot.exists()
+      });
+    } catch (err) {
+      return cb({ status: "error", error: err.message || String(err) });
     }
   }
   async refreshVerification() {
@@ -4024,18 +4111,26 @@ class FirebaseStore {
     if (!cur.exists()) await this.F.setDoc(this.ref("config/curriculum"), { json: JSON.stringify(SAMPLE_CURRICULUM), updatedAt: nowIso(), updatedBy: authUser.uid });
   }
 
+  /* null: the server says this profile isn't there any more. */
   watchMe(me, cb) {
-    return this.F.onSnapshot(this.ref(`users/${me.id}`), (s) => { if (s.exists()) cb({ id: s.id, ...s.data() }); }, (e) => console.warn(e));
+    return this.F.onSnapshot(this.ref(`users/${me.id}`), { includeMetadataChanges: true }, (s) => {
+      if (s.exists()) cb({ id: s.id, ...s.data() }); else if (!fromPhone(s)) cb(null);
+    }, (e) => console.warn(e));
   }
-  /* Follow a list. When this device holds nothing yet, the first answer is an empty one from its own
-     storage; that is not "no records", so wait for the server's. Failures are reported, not hidden. */
+  /* Follow a list. The first answer comes from this phone. It will do if the phone holds at least what it
+     did when the list was last complete here (see copyNote), which also tells an empty list from one that
+     hasn't arrived. Otherwise wait for the server's. Failures are reported, not hidden. */
   listen(name, q, cb) {
-    let first = true;
+    let first = true, trusted = false;
     return this.F.onSnapshot(q, { includeMetadataChanges: true }, (qs) => {
-      if (first && !qs.docs.length && qs.metadata && qs.metadata.fromCache) return;
-      if (!first && qs.docChanges && !qs.docChanges().length) return;
+      const n = qs.docs.length, here = fromPhone(qs);
+      if (first && here && !this.copy.whole(name, n)) return;
+      const changed = first || !qs.docChanges || qs.docChanges().length > 0;
+      trusted = trusted || !here || this.copy.has(name);
       first = false;
-      cb(qs.docs.map((d) => ({ id: d.id, ...d.data() })));
+      if (changed) cb(qs.docs.map((d) => ({ id: d.id, ...d.data() })));
+      if (trusted) this.copy.set(name, n);
+      if (!here && this.onAnswer) this.onAnswer(name);
     }, (e) => { console.warn(name, e); if (this.onListError) this.onListError(name, e); });
   }
   watchUsers(cb) { return this.listen("users", this.col("users"), cb); }
@@ -4051,10 +4146,17 @@ class FirebaseStore {
   watchCurriculum(cb) {
     // If the programme's own setup can't be read, say so rather than quietly using the built-in sample.
     const failed = (e) => { console.warn("setup", e); if (this.onListError) this.onListError("cur", e); };
-    return this.F.onSnapshot(this.ref("config/curriculum"), (s) => {
-      if (!s.exists()) { if (!(s.metadata && s.metadata.fromCache)) cb(clone(SAMPLE_CURRICULUM)); return; }
-      let c; try { c = JSON.parse(s.data().json); } catch (e) { failed(e); return; }
-      cb(c);
+    let last = null;
+    return this.F.onSnapshot(this.ref("config/curriculum"), { includeMetadataChanges: true }, (s) => {
+      const here = fromPhone(s), n = s.exists() ? 1 : 0;
+      if (last === null && here && !n && !this.copy.whole("cur", n)) return;
+      const json = n ? s.data().json : "";
+      if (json !== last) {
+        let c; try { c = n ? JSON.parse(json) : clone(SAMPLE_CURRICULUM); } catch (e) { failed(e); return; }
+        last = json;
+        cb(c);
+      }
+      if (!here) { this.copy.set("cur", n); if (this.onAnswer) this.onAnswer("cur"); }
     }, failed);
   }
 
@@ -4164,6 +4266,7 @@ class FirebaseStore {
   async forget() {
     if (this.forgotten) return;
     this.forgotten = true;
+    if (this.copy) this.copy.clear();
     try { await this.F.terminate(this.db); await this.F.clearIndexedDbPersistence(this.db); } catch (e) { console.warn("local copy not cleared", e); }
   }
   async saveCurriculum(cur) {
@@ -4181,7 +4284,7 @@ class FirebaseStore {
   async keepSetup(item) { await this.commit([{ t: "set", path: "config/setupHistory", data: { items: addSetup(await this.setups(), item) } }]); }
   /* The second answer says whether the server has told us, or this device just doesn't know yet. */
   watchExams(cb) {
-    return this.F.onSnapshot(this.ref("config/exams"), (s) => cb(s.exists() ? s.data() : {}, s.exists() || !(s.metadata && s.metadata.fromCache)), () => cb({}, false));
+    return this.F.onSnapshot(this.ref("config/exams"), { includeMetadataChanges: true }, (s) => cb(s.exists() ? s.data() : {}, !fromPhone(s)), () => cb({}, false));
   }
   /* When each fellow's portfolio is locked, kept on their profile for the security rules (lock.js). */
   async setLocks(list) { await this.run(list.map(({ id, lockFrom, lockUntil }) => ({ t: "update", path: `users/${id}`, data: { lockFrom, lockUntil } }))); }
@@ -4210,11 +4313,11 @@ class FirebaseStore {
   watchMsf(me, cb) { return this.watchScoped("msf", me, cb); }
   watchMsfInvites(me, cb) {
     // These show who has replied, so staff don't get them. They see who was asked on the round itself.
-    if (me.role !== "fellow") { cb([]); return () => {}; }
+    if (me.role !== "fellow") { cb([]); if (this.onAnswer) this.onAnswer("msfInvites", false); return () => {}; }
     return this.watchScoped("msfInvites", me, cb);
   }
   watchMsfResponses(me, cb) {
-    if (me.role === "fellow") { cb([]); return () => {}; }
+    if (me.role === "fellow") { cb([]); if (this.onAnswer) this.onAnswer("msfResponses", false); return () => {}; }
     return this.watchScoped("msfResponses", me, cb);
   }
   async createAssessment(doc) {
@@ -5131,7 +5234,7 @@ function backupCard() {
     <div class="btn-row"><button class="btn btn-sm" data-act="backup">Download records</button><button class="btn btn-sm" data-act="backup" data-files="1">With photos and PDFs</button></div></div>`;
 }
 async function makeBackup(withFiles) {
-  if (!recordsLoaded()) { toast("Records are still loading. Try again in a few seconds."); return; }
+  if (!recordsLoaded()) { toast(notLoadedYet()); return; }
   const all = allRecords();
   const out = { app: BRAND.name, version: APP_VERSION, savedAt: nowIso(), savedBy: S.me.name, project: (S.store.config || {}).projectId || "demo",
     config: { curriculum: S.cur, centre: S.centre || {}, exams: S.exams || {}, deadlines: S.deadlines || {} }, users: S.users, invites: S.invites, records: { ...all } };
@@ -8272,7 +8375,7 @@ function viewHandover(id) {
   const opts = (first) => `<option value="">${first}</option>${others.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.role === "pd" ? " (programme director)" : ""}</option>`).join("")}`;
   const head = whead({ title: "Hand over", titleSub: u.name, colour: WC.people, compact: true, back: `#/person/${u.id}`, backLabel: "Cancel" });
   if (!w.n) return `${head}<div class="card card-pad"><p style="margin:0">Nothing is waiting on ${esc(u.name)}, and no fellows are assigned to them.</p></div>`;
-  if (!recordsLoaded()) return `${head}<div class="card card-pad"><p class="muted" style="margin:0">Records are still loading. Open this page again in a few seconds.</p></div>`;
+  if (!recordsLoaded()) return `${head}<div class="card card-pad"><p class="muted" style="margin:0">${navigator.onLine === false ? "You need a connection for this, so nothing newer is missed." : "Checking for newer records. This page fills in by itself."}</p></div>`;
   return `${head}
     <p class="page-lead">${gone ? `${esc(u.name)} no longer has access, but this is still waiting on them.` : leaving ? `Before ${esc(u.name)} leaves, choose who takes over.` : `Choose who takes over from ${esc(u.name)}.`} Signed entries stay in their name.</p>
     <form class="form" data-form="handover" data-id="${esc(id)}" novalidate>
@@ -8697,7 +8800,7 @@ function viewSupHome() {
   const top = `<div class="w-card dark stacked" style="--c:${WC.year}" data-card="queue"><button class="w-cardlink" ${navAttr("#/queue")} aria-label="Open sign-offs"></button>
     <span class="l"><span class="w-lrow"><b class="t">Sign-offs</b>${oldest > DAYS_WAITING_FLAG ? `<span class="w-cpill warn">Oldest ${oldest} days</span>` : ""}</span><small>${esc(lsub || "Nothing waiting")}</small></span>
     <span class="r"><b class="t num">${waiting}</b><small>waiting for you</small></span>
-    <span class="w-cta">${q.length ? `<button class="w-go lime" data-act="review-start">Review next ${icon("arrow", 20)}</button>${q.length > 1 ? `<button class="w-go ghost" data-act="many-start">Sign several</button>` : ""}` : `<span class="w-go lime off">✓ All caught up</span>`}</span></div>`;
+    <span class="w-cta">${q.length ? `<button class="w-go lime" data-act="review-start">Review next ${icon("arrow", 20)}</button>${q.length > 1 ? `<button class="w-go ghost" data-act="many-start">Sign several</button>` : ""}` : filling() ? "" : `<span class="w-go lime off">✓ All caught up</span>`}</span></div>`;
   const rows = mine.map((f) => ({ f, ev: evalF(f) })).sort((a, b) => q.filter((e) => e.fellowId === b.f.id).length - q.filter((e) => e.fellowId === a.f.id).length || a.f.name.localeCompare(b.f.name));
   const cards = rows.map(({ f, ev }) => staffFellowCard(f, ev, q, due)).join("");
   const other = [
@@ -8716,7 +8819,7 @@ function viewSupHome() {
   const month = S.cur.rota && rows.length ? wSection("This month", "", `<div class="w-list"><button class="w-row" ${navAttr("#/rota")}><span class="w-tile" style="--c:${WC.rota}">${esc(MONTH_SHORT[new Date().getMonth()])}</span><span class="w-row-m"><span class="w-row-t">${away.length ? esc(away.map((r) => `${firstName(r.f.name.replace(/^Dr /, ""))} on ${rotaBlock(S.cur, r.ev.nowBlock.block).name}`).join(" · ")) : `Everyone in ${esc(rotaBlock(S.cur, def).name)}`}</span>${away.length && home.length ? `<span class="w-row-s">${esc(home.map((r) => firstName(r.f.name.replace(/^Dr /, ""))).join(", "))} in ${esc(rotaBlock(S.cur, def).name)}</span>` : ""}</span></button></div>`) : "";
   const lr = lockRow(mine);
   const side = `${lr ? wSection("Review week", "", `<div class="w-list">${lr}</div>`) : ""}${other.length ? wSection("Also for you", `${other.length}`, `<div class="w-list">${other.join("")}</div>`) : ""}${formRows.length ? wSection("Formatives due", `${formRows.length}`, `<div class="w-list">${formRows.join("")}</div>`) : ""}${month}`;
-  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes">${setupCard()}</div><div class="w-stack">${top}${cards || `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`}</div><div class="w-side">${side}</div></div>`;
+  return `${homeTop(null, true)}<div class="w-homegrid"><div class="w-notes">${setupCard()}</div><div class="w-stack">${top}${cards || (filling() ? "" : `<div class="w-card" style="--c:#FFFFFF"><span class="l"><b class="t">No fellows yet</b><small>The programme director assigns your fellows.</small></span></div>`)}</div><div class="w-side">${side}</div></div>`;
 }
 
 /* ---------- programme director home ---------- */
@@ -8955,7 +9058,7 @@ function lockSoon(ms) {
   lockTimer = setTimeout(syncLocks, ms || (Date.now() - (S.loadFrom || 0) < 8000 ? 5000 : 800));
 }
 async function syncLocks() {
-  if (!S.me || S.me.role !== "pd" || !S.examsKnown || !S.loaded.has("users") || !S.loaded.has("cur") || !recordsLoaded() || navigator.onLine === false) return;
+  if (!S.me || S.me.role !== "pd" || !S.examsKnown || !confirmed("users") || !confirmed("cur") || !confirmed("invites") || !recordsLoaded() || navigator.onLine === false) return;
   const list = fellows().map((u) => ({ id: u.id, now: [u.lockFrom || 0, u.lockUntil || 0], ...lockTimes(u) })).filter((x) => x.now[0] !== x.lockFrom || x.now[1] !== x.lockUntil);
   const key = JSON.stringify(list);
   if (list.length && key !== lockTried) {
@@ -9521,11 +9624,14 @@ function pdfActs(name, extra = "") {
 
 /* =====================================================================
    NEW VERSION BANNER. Phones resume an app rather than reload it, so an
-   open copy can run an old version for days. The app quietly fetches its
-   own page (when it opens, whenever it comes back on screen, at most once
-   a minute, and every half hour while open), reads the version written in
-   it, and if it differs shows "New version ready" with a Refresh button.
-   Nothing reloads by itself, so nobody loses a half-filled form.
+   open copy can run an old version for days. The app quietly checks which
+   version the site has (when it opens, whenever it comes back on screen, at
+   most once a minute, and every half hour while open), and if it differs
+   shows "New version ready" with a Refresh button. Nothing reloads by
+   itself, so nobody loses a half-filled form.
+   Kangaroo's own site says its version in a tiny file (version.json), so
+   checking costs next to nothing on a phone's data. Anywhere else the app
+   reads it from its own page, which is a quarter of a megabyte.
    ===================================================================== */
 const UPDATE_GAP = 60 * 1000;
 let updateLast = 0, updateFound = null;
@@ -9535,17 +9641,33 @@ async function checkForUpdate(force) {
   if (!force && now - updateLast < UPDATE_GAP) return;
   updateLast = now;
   try {
-    const res = await fetch(`${location.pathname}?check=${now}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const text = await res.text();
-    // Patterns built from pieces so this script's own text never matches them.
-    const v = (text.match(new RegExp("const APP_" + "VERSION = \"([^\"]+)\"")) || [])[1];
+    const said = await siteVersion(now);
+    if (said === APP_VERSION) return;
+    const text = await newPage(said, now), v = versionIn(text);
     if (!v || v === APP_VERSION) return;
     updateFound = { version: v, text };
     // Let the offline copy catch up too (Kangaroo's own site).
     if (SITE_BUILD && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
     showUpdateBanner();
   } catch (e) { /* offline: try again later */ }
+}
+// The pattern is built from pieces so this script's own text never matches it.
+const versionIn = (text) => (String(text).match(new RegExp("const APP_" + "VERSION = \"([^\"]+)\"")) || [])[1];
+/* What the tiny file says, or "" where there isn't one. */
+async function siteVersion(now) {
+  if (!SITE_BUILD) return "";
+  try { const r = await fetch(`version.json?check=${now}`, { cache: "no-store" }); return r.ok ? (await r.json()).version || "" : ""; } catch (e) { if (navigator.onLine === false) throw e; return ""; }
+}
+/* The new page itself: from the offline copy when that has already caught up, otherwise from the site. */
+async function newPage(version, now) {
+  if (version && window.caches) {
+    for (const k of (await caches.keys()).filter((x) => x.startsWith("kangaroo-"))) {
+      const hit = await (await caches.open(k)).match(location.origin + location.pathname), text = hit ? await hit.text() : "";
+      if (versionIn(text) === version) return text;
+    }
+  }
+  const res = await fetch(`${location.pathname}?check=${now}`, { cache: "no-store" });
+  return res.ok ? res.text() : "";
 }
 /* One small line at the bottom: "New version ready · Refresh". Hidden while a form is open,
    so it never covers a Save button or loses a half-filled entry. */
@@ -9579,23 +9701,34 @@ let queuedShown = 0;
 function noteQueued() {
   if (Date.now() - queuedShown < 60000) return;
   queuedShown = Date.now();
-  setTimeout(() => toast("Saved on this phone. It will sync when you're back online."), 300);
+  setTimeout(() => toast(navigator.onLine === false ? "Saved on this phone. It will sync when you're back online." : "Saved on this phone. The connection is slow, so it's still being sent."), 300);
 }
 function netBarHTML() {
   if (!S.store || S.store.mode === "demo" || navigator.onLine !== false) return "";
-  return `<div class="net-bar" role="status"><span class="net-dot" aria-hidden="true"></span><span>Offline. What you save stays on this phone and syncs when you're back online.</span></div>`;
+  return `<div class="net-bar off-bar" role="status"><span class="net-dot" aria-hidden="true"></span><span>Offline. What you save stays on this phone and syncs when you're back online.</span></div>`;
 }
 function syncNetBar() {
   const html = netBarHTML();
-  const old = $(".net-bar");
+  const old = $(".off-bar");
+  if (S.auth && S.store.mode !== "demo") syncBusy();
   if (old && !html) { old.remove(); toast(obWaiting().length ? "Back online. Your changes are syncing." : "Back online."); return; }
   const main = $("main.layout");
   if (!old && html && main) main.insertAdjacentHTML("beforebegin", html);
 }
-/* The service worker keeps the app on the phone so it opens with no signal (Kangaroo's own site only). */
+/* The service worker keeps the app on the phone so it opens with no signal (Kangaroo's own site only).
+   Someone who only came to answer a feedback form doesn't need it. The extras it keeps (icons, the PDF and
+   QR tools) wait until the records are in, so that they never slow down signing in. */
+const canKeep = () => SITE_BUILD && !isFramed() && "serviceWorker" in navigator;
 function registerOffline() {
-  if (!SITE_BUILD || isFramed() || !("serviceWorker" in navigator)) return;
+  if (!canKeep() || (/^#\/(rate|feedback)\//.test(location.hash) && !navigator.serviceWorker.controller)) return;
   navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Offline mode unavailable:", e));
+  if (S.store.mode === "demo") keepTheRest();
+}
+let restKept = false;
+function keepTheRest() {
+  if (restKept || !canKeep()) return;
+  restKept = true;
+  navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage("keep-the-rest"); }).catch(() => {});
 }
 
 function startUpdateChecks() {
@@ -10451,17 +10584,27 @@ function onAuth(state) {
     noteDevice();
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.reports = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
     S.emailChanges = []; S.examsKnown = false; S.historyOff = false; S.ui.hist = null;
-    S.loaded = new Set(); S.loadFailed = new Set(); S.shown = false; S.loadFrom = Date.now();
+    // loaded: we have the list, from this phone's copy or the server. fresh: the server has confirmed it since opening.
+    S.loaded = new Set(); S.loadFailed = new Set(); S.fresh = new Set(); S.heard = false; S.shown = false; S.listsAt = 0; S.loadFrom = Date.now();
+    if (S.store.copyFor) S.store.copyFor(S.me);
     S.store.onListError = (name) => { S.loadFailed.add(name); dataChanged(); };
+    // asked is false for a list this role never needs, so nothing was sent for it.
+    S.store.onAnswer = (name, asked = true) => {
+      if (asked) S.heard = true;
+      if (S.fresh.has(name)) return;
+      S.fresh.add(name);
+      lockSoon();
+      if (caughtUp()) { syncBusy(); dataChanged(); if (S.store.settled) S.store.settled(); keepTheRest(); }
+    };
     S.unsubs.push(S.store.watchCurriculum((c) => { S.cur = c; S.loaded.add("cur"); S.loadFailed.delete("cur"); dataChanged(); }));
-    S.unsubs.push(S.store.watchConfig("deadlines", (x) => { S.deadlines = x.items || {}; dataChanged(); }));
-    S.unsubs.push(S.store.watchConfig("mail", (x) => { S.mail = x; dataChanged(); }));
-    S.unsubs.push(S.store.watchCentre((c) => { S.centre = c || {}; cacheCentre(S.centre); dataChanged(); }));
-    S.unsubs.push(S.store.watchExams((x, known) => { S.exams = x || {}; S.examsKnown = !!known; dataChanged(); }));
+    S.unsubs.push(S.store.watchConfig("deadlines", (x) => { S.deadlines = x.items || {}; S.loaded.add("deadlines"); dataChanged(); }));
+    S.unsubs.push(S.store.watchConfig("mail", (x) => { S.mail = x; S.loaded.add("mail"); dataChanged(); }));
+    S.unsubs.push(S.store.watchCentre((c) => { S.centre = c || {}; S.loaded.add("centre"); cacheCentre(S.centre); dataChanged(); }));
+    S.unsubs.push(S.store.watchExams((x, known) => { S.exams = x || {}; S.examsKnown = S.examsKnown || !!known; S.loaded.add("exams"); dataChanged(); }));
     S.unsubs.push(S.store.watchUsers((u) => { S.users = u; S.loaded.add("users"); const m = u.find((x) => x.id === S.me.id); if (m) S.me = { ...S.me, ...m }; dataChanged(); }));
     S.unsubs.push(S.store.watchEntries(S.me, (e) => { S.entries = withoutBin("entries", e); S.loaded.add("entries"); dataChanged(); }));
     if (S.me.role === "pd") {
-      S.unsubs.push(S.store.watchInvites((i) => { S.invites = i; dataChanged(); }));
+      S.unsubs.push(S.store.watchInvites((i) => { S.invites = i; S.loaded.add("invites"); dataChanged(); }));
       S.unsubs.push(S.store.watchEmailChanges((l) => { S.emailChanges = l; refreshEmailCard(); dataChanged(); }));
     }
     S.unsubs.push(S.store.watchAssessments(S.me, (a) => { S.assessments = withoutBin("assessments", a); S.loaded.add("assessments"); dataChanged(); }));
@@ -10473,8 +10616,14 @@ function onAuth(state) {
     S.unsubs.push(S.store.watchCol("tfSessions", S.me, (r) => { S.tfSessions = r; S.loaded.add("tfSessions"); dataChanged(); }));
     S.unsubs.push(S.store.watchCol("tfResponses", S.me, (r) => { S.tfResponses = r; S.loaded.add("tfResponses"); dataChanged(); }));
     S.unsubs.push(S.store.watchMsfResponses(S.me, (r) => { S.msfResponses = r; S.loaded.add("msfResponses"); dataChanged(); }));
-    // Removed while signed in: close the app here and now, and clear this device's copy.
-    S.unsubs.push(S.store.watchMe(S.me, (m) => { if (m.active === false && S.me && m.id === S.me.id) { onAuth({ status: "inactive" }); if (S.store.forget) S.store.forget(); } }));
+    // Their own profile. Removed: close the app here and now, and clear this device's copy. A new role: start again with its pages and lists.
+    const role = S.me.role;
+    S.unsubs.push(S.store.watchMe(S.me, (m) => {
+      if (!S.me || (m && m.id !== S.me.id)) return;
+      if (!m) S.store.handleUser(S.store.auth.currentUser, true);
+      else if (m.active === false) { onAuth({ status: "inactive" }); if (S.store.forget) S.store.forget(); }
+      else if (m.role !== role) onAuth({ status: "ready", me: m });
+    }));
     outboxStart();
     const r = parseRoute();
     if (r.name !== "rate" && r.name !== "feedback" && (!r.name || !allowed(r.name))) { history.replaceState(null, "", defaultRoute()); }
@@ -10484,6 +10633,7 @@ function onAuth(state) {
     S.users = []; S.entries = []; S.invites = []; S.assessments = []; S.msf = []; S.msfInvites = []; S.msfResponses = []; S.projects = []; S.reviews = []; S.rota = []; S.tfSessions = []; S.tfResponses = [];
     OB.items = []; S.deadlines = null; S.mail = null; BIN_COLS.forEach((c) => { BIN[c] = []; });
   }
+  syncBusy();
   render();
 }
 let renderQueued = false;
@@ -10529,6 +10679,7 @@ function render() {
   if (!S.auth) { setChrome("splash"); root.innerHTML = splashHTML(); return; }
   if (S.auth.status !== "ready") { setChrome("auth"); S.route = { name: "auth" }; root.innerHTML = renderAuth(); return; }
   if (!S.shown && !firstLoadDone()) { showLoading(root); return; }
+  if (!S.shown) fadeIn(root);
   S.shown = true;
   clearOldBin();
   setChrome("page");
@@ -10553,14 +10704,28 @@ function render() {
   if (S.tour && (!tourWas || !document.activeElement || document.activeElement === document.body)) focusTour();
   fillQrCodes();
   syncBadge();
+  syncBusy();
   showUpdateBanner();
   // On a narrow screen the year-ahead timeline scrolls sideways: start it near today.
   $$(".yr").forEach((el) => { const t = $(".yr-g .yr-today", el); if (t && el.scrollWidth > el.clientWidth + 40) el.scrollLeft = Math.max(0, t.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientWidth * 0.45); });
 }
-/* Figures drawn before the records arrive would all read zero and "past due", so the opening screen
-   stays until each list has answered (from this device or the server) or failed. */
-const FIRST_LOAD = ["cur", "users", "entries", "assessments", "msf", "msfInvites", "projects", "reviews", "rota"];
-const firstLoadDone = () => FIRST_LOAD.every((c) => S.loaded.has(c) || S.loadFailed.has(c));
+/* The first page fades in, as the opening screen can still be part-way through its drawing. */
+function fadeIn(root) { root.classList.add("open-in"); setTimeout(() => root.classList.remove("open-in"), 300); }
+/* Figures drawn before the records are here would all read zero and "past due", so the opening screen stays
+   until each list is loaded or has failed. On a phone that has been used before, its own copy will do, so
+   this takes no time. The small settings beside them get a moment too, so that nothing flashes up as missing. */
+const FIRST_LOAD = ["cur", "users", ...SHARED_COLS, "msfInvites"];
+const SETTINGS_LOAD = ["deadlines", "mail", "centre", "exams"];
+function firstLoadDone() {
+  const here = (c) => S.loaded.has(c) || S.loadFailed.has(c);
+  if (!FIRST_LOAD.every(here)) { S.listsAt = 0; return false; }
+  S.listsAt = S.listsAt || Date.now();
+  return (S.me.role === "pd" ? [...SETTINGS_LOAD, "invites"] : SETTINGS_LOAD).every(here) || Date.now() - S.listsAt > 900;
+}
+/* Has the server confirmed this list since the app opened? What's shown can be this phone's copy; work done
+   on everyone's behalf (handing over, locking, clearing the bin, backing up) waits for this. */
+const confirmed = (c) => S.store.mode === "demo" || (!!S.fresh && S.fresh.has(c));
+const caughtUp = () => FIRST_LOAD.every((c) => confirmed(c) || S.loadFailed.has(c));
 let loadTimer = null;
 function showLoading(root) {
   if (!$(".splash", root)) { setChrome("splash"); root.innerHTML = splashHTML(); }
@@ -10568,21 +10733,45 @@ function showLoading(root) {
   let note = $(".splash-note", root);
   if (secs >= 1.5) {
     if (!note) { note = document.createElement("div"); note.className = "splash-note"; note.setAttribute("role", "status"); $(".splash", root).appendChild(note); }
-    const slow = secs >= 9;
-    const html = `<p>${off ? "You're offline, and your records aren't on this device yet." : slow ? "Still loading. The connection looks slow." : "Loading your records…"}</p>${slow || off ? `<button class="btn" data-act="open-anyway">Open anyway</button>` : ""}`;
+    const slow = secs >= 12;
+    const say = off ? "You're offline, and your records aren't on this phone yet." : slow ? "Still loading. The connection looks slow." : secs >= 5 ? "The first time takes a little longer. After this, the app opens straight away." : "Loading your records…";
+    const html = `<p>${say}</p>${slow || off ? `<button class="btn" data-act="open-anyway">Open anyway</button>` : ""}`;
     if (note.innerHTML !== html) note.innerHTML = html;
   }
   clearTimeout(loadTimer);
-  loadTimer = setTimeout(() => { if (S.auth && S.auth.status === "ready" && !S.shown) render(); }, secs < 1.5 ? 1500 - secs * 1000 + 20 : 1000);
+  loadTimer = setTimeout(() => { if (S.auth && S.auth.status === "ready" && !S.shown) render(); }, S.listsAt ? 200 : secs < 1.5 ? 1500 - secs * 1000 + 20 : 1000);
 }
-/* Shown over the page when some records are missing, so a low figure isn't taken as the truth. */
+/* Shown over the page when some records are missing, so a low figure isn't taken as the truth. Quiet while
+   they are on their way; yellow only when something has gone wrong. */
 const LIST_NAME = { cur: "the programme setup", users: "people", entries: "the logbook", assessments: "assessments", msf: "feedback rounds", msfInvites: "feedback requests", msfResponses: "feedback", projects: "projects", reviews: "reviews", rota: "rotations", tfSessions: "teaching feedback", tfResponses: "teaching feedback", invites: "invitations" };
+/* Opened before the records arrived: the home page shows soft bars where the figures will be (styles.css), not zeros. */
+const filling = () => S.store.mode !== "demo" && !!S.loaded && FIRST_LOAD.some((c) => !S.loaded.has(c) && !S.loadFailed.has(c));
 function loadBarHTML() {
   if (S.store.mode === "demo" || !S.loaded) return "";
-  const missing = FIRST_LOAD.filter((c) => !S.loaded.has(c)).concat([...(S.loadFailed || [])].filter((c) => !FIRST_LOAD.includes(c)));
-  if (!missing.length) return "";
-  const names = [...new Set(missing.map((c) => LIST_NAME[c] || c))];
-  return `<div class="net-bar load-bar" role="status"><span>${missing.length > 3 ? "Your records haven't loaded yet, so these figures aren't right." : `Not loaded: ${esc(ibShortList(names))}. Some figures may be too low.`}</span><button class="btn btn-sm" data-act="reload">Try again</button></div>`;
+  const failed = [...new Set([...S.loadFailed].map((c) => LIST_NAME[c] || c))];
+  if (failed.length) return `<div class="net-bar load-bar" role="status"><span>${failed.length > 3 ? "Your records couldn't be loaded, so these figures aren't right." : `Not loaded: ${esc(ibShortList(failed))}. Some figures may be too low.`}</span><button class="btn btn-sm" data-act="reload">Try again</button></div>`;
+  if (navigator.onLine === false) return "";
+  if (filling()) return `<div class="net-bar" role="status"><span>Your records are still coming in. The figures will fill in.</span></div>`;
+  if (!caughtUp() && Date.now() - S.loadFrom > SLOW_ANSWER) return `<div class="net-bar" role="status"><span>${S.heard ? "Still checking for newer records. The connection is slow." : "No answer from the server yet. This is what was last saved on this phone."}</span></div>`;
+  return "";
+}
+/* A thin line along the top while the server is still being asked for anything newer. No words, because
+   what's on screen is already what this phone last had. After half a minute with no answer, the bar above says so. */
+const SLOW_ANSWER = 30000;
+let busyTimer = null, slowTimer = null;
+function syncBusy() {
+  const on = S.store.mode !== "demo" && S.shown && !!S.me && navigator.onLine !== false && !caughtUp();
+  const line = $(".busy-line");
+  if (!on) { clearTimeout(busyTimer); clearTimeout(slowTimer); busyTimer = slowTimer = null; if (line) line.remove(); return; }
+  if (!slowTimer) slowTimer = setTimeout(() => { slowTimer = null; dataChanged(); }, Math.max(0, SLOW_ANSWER - (Date.now() - S.loadFrom)) + 100);
+  if (line || busyTimer) return;
+  busyTimer = setTimeout(() => {
+    busyTimer = null;
+    if ($(".busy-line") || !S.me || !S.shown || caughtUp()) return;
+    const el = document.createElement("div");
+    el.className = "busy-line"; el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+  }, 1500);
 }
 function view(r) {
   const p = r.parts;
@@ -10672,7 +10861,7 @@ function shell(body) {
   const home = isHomeRoute();
   const wide = home || ["cohort", "fellows", "rota"].includes(rn);
   return `
-  <div class="app role-${role}">
+  <div class="app role-${role}${filling() ? " filling" : ""}">
     ${S.store.mode === "demo" ? `<div class="demo-banner">Demo: fictional data, kept in this browser only. <a href="#" data-act="profile">Switch person</a></div>` : ""}
     ${netBarHTML()}${loadBarHTML()}${lockBar()}
     <main id="main" class="layout ${home ? "home" : "detail"} ${wide ? "wide" : "narrow"}">${body}</main>
@@ -10973,7 +11162,7 @@ function quickLogCard(u) {
   if (!types.some((t) => t.id === pick)) pick = (types[0] || {}).id;
   const last = S.entries.filter((e) => e.fellowId === u.id).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
   return `<div class="w-card w-front" style="--c:${WC.quick}" data-card="quick">
-    <div class="w-qhead"><span class="w-qt">Quick log</span>${last ? `<button class="w-last" ${navAttr(`#/entry/${last.id}`)} title="Your last entry" aria-label="Last entry: ${esc(entryTitle(S.cur, last))}. Open it">${icon("refresh", 15)}<span>${esc(entryTitle(S.cur, last))}</span></button>` : `<span class="w-last none"><span>Nothing logged yet</span></span>`}</div>
+    <div class="w-qhead"><span class="w-qt">Quick log</span>${last ? `<button class="w-last" ${navAttr(`#/entry/${last.id}`)} title="Your last entry" aria-label="Last entry: ${esc(entryTitle(S.cur, last))}. Open it">${icon("refresh", 15)}<span>${esc(entryTitle(S.cur, last))}</span></button>` : filling() ? "" : `<span class="w-last none"><span>Nothing logged yet</span></span>`}</div>
     <div class="w-qgrid"><div class="w-qcol"><label class="w-qlabel" for="w-qtype">I did a</label><select id="w-qtype" class="w-sel" data-quick>${types.map((t) => `<option value="${esc(t.id)}" ${t.id === pick ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div></div>
     <button class="w-go" data-act="quick-go">Log entry</button></div>`;
 }
@@ -11304,7 +11493,8 @@ function viewQueue() {
 
 /* ---------- People (PD) ---------- */
 /* All of a fellow's records are in memory, so they can be moved to new supervisors together. */
-const recordsLoaded = () => SHARED_COLS.every((c) => S.loaded && S.loaded.has(c));
+const recordsLoaded = () => SHARED_COLS.every((c) => S.loaded && S.loaded.has(c) && confirmed(c));
+const notLoadedYet = () => (navigator.onLine === false ? "You need a connection for this, so nothing newer is missed." : "Still checking for newer records. Try again in a few seconds.");
 /* Fellows with records their current supervisors can't see (for example moved before version 0.20.0). */
 function unshared() {
   if (S.me.role !== "pd" || !recordsLoaded()) return [];
@@ -11947,7 +12137,7 @@ async function onSubmit(ev) {
           S.ui.leaving = id; S.route.form = false; go(`#/person/${id}/handover`); return;
         }
         const moved = role === "fellow" && !sameList(before.supervisorIds, p.supervisorIds);
-        if (moved && !recordsLoaded()) { formError(form, "Records are still loading. Try again in a few seconds."); return; }
+        if (moved && !recordsLoaded()) { formError(form, notLoadedYet()); return; }
         await S.store.updateUser(id, p, role === "fellow" && recordsLoaded() ? allRecords() : null);
         toast(moved && p.supervisorIds.length ? `Saved. All their records are now shared with ${ibShortList(p.supervisorIds.map(userName))}.` : "Saved");
       } else {
