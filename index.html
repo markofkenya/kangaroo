@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WdpTfpAltQl39b/YHEecIacN0H4iaMtBigfjZ2PCtIU=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4OxNsTz8eX8HGWVfvtJaxhWqcH0fh9Sn11ClB1gq2KQ=' https://www.gstatic.com/firebasejs/13.4.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' data: blob: https://*.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; manifest-src 'self' blob:; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4B683">
@@ -718,9 +718,10 @@ body.on-splash { background: #F4B683; }
 .splash-note { min-height: 76px; text-align: center; font-size: 16px; font-weight: 600; padding: 0 28px; }
 .splash-note p { margin: 0 0 14px; }
 .splash-word { font-size: 40px; font-weight: 900; letter-spacing: -0.05em; }
-.open-in { animation: open-in 0.22s ease-out; }
-@keyframes open-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .open-in { animation: none; } }
+.splash-out { position: fixed; inset: 0; z-index: 9998; pointer-events: none; animation: splash-out 0.3s ease-in-out forwards; }
+@keyframes splash-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .splash-out { display: none; } }
+@media print { .splash-out { display: none; } }
 
 /* ---------- Sign-in: Night ---------- */
 body.on-auth { background: #141414; }
@@ -3552,7 +3553,7 @@ const FIREBASE_CONFIG = {
    (see email-service.gs and SETUP.md). Leave null until it's deployed. */
 const MAIL_SERVICE_URL = null;
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
-const APP_VERSION = "0.26.0 (opens straight away)";
+const APP_VERSION = "0.26.1 (opening drawing)";
 // true only in the copy hosted on Kangaroo's own site, which has the offline service worker.
 const SITE_BUILD = true;
 
@@ -10676,10 +10677,13 @@ function render() {
     setChrome("page"); S.route = { name: "feedback", form: true }; root.innerHTML = viewTfForm(tfMatch[1]); restoreDrafts(); return;
   }
   S.tfHash = null;
-  if (!S.auth) { setChrome("splash"); root.innerHTML = splashHTML(); return; }
-  if (S.auth.status !== "ready") { setChrome("auth"); S.route = { name: "auth" }; root.innerHTML = renderAuth(); return; }
+  if (!S.auth) { if (!$(".splash", root)) { setChrome("splash"); root.innerHTML = splashHTML(); } return; }
+  if (S.auth.status !== "ready") {
+    if (stillDrawing(root)) return;
+    meltAway(root); setChrome("auth"); S.route = { name: "auth" }; root.innerHTML = renderAuth(); return; }
   if (!S.shown && !firstLoadDone()) { showLoading(root); return; }
-  if (!S.shown) fadeIn(root);
+  if (!S.shown && stillDrawing(root)) return;
+  if (!S.shown) meltAway(root);
   S.shown = true;
   clearOldBin();
   setChrome("page");
@@ -10709,8 +10713,34 @@ function render() {
   // On a narrow screen the year-ahead timeline scrolls sideways: start it near today.
   $$(".yr").forEach((el) => { const t = $(".yr-g .yr-today", el); if (t && el.scrollWidth > el.clientWidth + 40) el.scrollLeft = Math.max(0, t.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientWidth * 0.45); });
 }
-/* The first page fades in, as the opening screen can still be part-way through its drawing. */
-function fadeIn(root) { root.classList.add("open-in"); setTimeout(() => root.classList.remove("open-in"), 300); }
+/* A phone that has been used before is ready sooner than the kangaroo is drawn. The first drawing always
+   finishes (kdraw and kdrop in styles.css: done at 1.4 s of 2.4 s, then a moment to see it) while the records
+   load behind it. After that the page takes over as soon as it can. Someone who has asked their phone for
+   less motion has no drawing, so nothing to wait for. */
+const DRAWN = 1600;
+let drawTimer = null;
+function stillDrawing(root) {
+  const line = $(".splash .pouch", root), run = line && line.getAnimations ? line.getAnimations()[0] : null;
+  if (!run) return false;
+  if (!line.seenAt) line.seenAt = Date.now();
+  const left = DRAWN - (run.currentTime || 0);
+  if (left <= 0 || Date.now() - line.seenAt > 2 * DRAWN) return false;
+  clearTimeout(drawTimer);
+  drawTimer = setTimeout(render, left + 10);
+  return true;
+}
+/* The opening screen melts into the first page: a still copy of it, finished drawing and all, fades out on top. */
+function meltAway(root) {
+  const from = $(".splash", root);
+  if (!from) return;
+  const still = from.cloneNode(true);
+  still.className = "splash splash-out"; still.setAttribute("aria-hidden", "true");
+  $$(".k-draw", still).forEach((m) => m.classList.remove("k-draw"));
+  $$(".splash-note", still).forEach((n) => { n.removeAttribute("role"); n.style.visibility = "hidden"; });
+  document.body.appendChild(still);
+  still.addEventListener("animationend", () => still.remove());
+  setTimeout(() => still.remove(), 1500); // in case the animation never ran
+}
 /* Figures drawn before the records are here would all read zero and "past due", so the opening screen stays
    until each list is loaded or has failed. On a phone that has been used before, its own copy will do, so
    this takes no time. The small settings beside them get a moment too, so that nothing flashes up as missing. */

@@ -3,7 +3,7 @@
    the "new version?" check always goes to the server, so the banner still appears.
    Firebase, fonts and the PDF and QR tools are kept after their first download.
    Requests to Firebase's servers (sign-in, data) are never touched: Firebase keeps its own offline copy. */
-const CACHE = "kangaroo-7d64230043";
+const CACHE = "kangaroo-2adc045a36";
 const PAGES = ["./", "./index.html"]; // the app's page: one file with two addresses, the first being the one people open
 const CORE = [
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js",
